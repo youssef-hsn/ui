@@ -1,4 +1,5 @@
 import type { StorybookConfig } from '@storybook/react-vite';
+import { fileURLToPath, URL } from 'node:url';
 
 const config: StorybookConfig = {
   "stories": [
@@ -11,6 +12,19 @@ const config: StorybookConfig = {
     "@storybook/addon-docs",
     "@storybook/addon-mcp"
   ],
-  "framework": "@storybook/react-vite"
+  "framework": "@storybook/react-vite",
+  // The root vite config (tailwind plugin + `@` alias) is merged in
+  // automatically; re-declare the alias defensively so `@/…` imports always
+  // resolve in the catalog build.
+  async viteFinal(viteConfig) {
+    const { mergeConfig } = await import('vite');
+    return mergeConfig(viteConfig, {
+      resolve: {
+        alias: {
+          '@': fileURLToPath(new URL('../src', import.meta.url)),
+        },
+      },
+    });
+  },
 };
 export default config;
