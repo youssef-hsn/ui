@@ -6,7 +6,15 @@ Guidance for any agent working **inside this repo**. Read it fully before adding
 
 This repo is a **canonical reference library of preferred component styles and UX**. Every component here is read by *other agents over MCP* (see §9) and reused across other projects.
 
-So the product is **consistency + complete stories + accessibility** — not just code that renders. A component that works but has no story, drifts from the flavor, or fails a11y is a **defect**, because it teaches downstream agents the wrong thing.
+### Scope — complex components only
+
+This library curates **complex, composed UI/UX components** — the ones that carry real interaction design and the house flavor. `CollapsibleSidebar` is the shape of the work: a full navigation shell (collapsible rail, responsive/mobile sheet, nav sections, user menu) assembled from smaller pieces. The value this repo adds lives *one level up* from primitives — in how pieces are put together into a polished, on-flavor experience.
+
+**Base components are not the product.** Primitives — `Button`, `Input`, `Avatar`, `Tooltip`, `Separator`, `Sheet`, `DropdownMenu`, and the like — are plain [shadcn/ui](https://ui.shadcn.com/) pieces that depend only on the framework (React) and packages (Radix UI, `class-variance-authority`, `tailwind-merge`) that **every consuming project already has**. They are identical wherever they land, so there is nothing to curate. They live under [`src/components/ui/`](src/components/ui/) purely as the **substrate** the complex components compose from — a downstream project regenerates them from shadcn rather than importing them from here.
+
+> Don't hand-author, re-flavor, or write stories for base primitives in this repo — duplicating something a project already gets from shadcn teaches downstream agents nothing. Reach for a primitive, compose complex components, and document *those*.
+
+So the product is **consistency + complete stories + accessibility** — not just code that renders. A complex component that works but has no story, drifts from the flavor, or fails a11y is a **defect**, because it teaches downstream agents the wrong thing.
 
 > Optimize every change for: "Will an agent that reads only the story and props reproduce this correctly and on-flavor?"
 
@@ -90,6 +98,8 @@ Style with Tailwind utilities. Define shared design decisions as `@theme` tokens
 > Then migrate `src/components/Button/Button.tsx` off inline styles as the first worked example.
 
 ## 6. Golden path — adding a component
+
+This path is for **complex components** (§1) — base primitives come from shadcn/ui and aren't authored here. The `Badge` below is deliberately small to show the *authoring conventions* (folder layout, JSDoc'd props, one story per state) at a glance; apply the same conventions to the real, composed components you add.
 
 Every component is a folder with a co-located story:
 
@@ -201,7 +211,8 @@ Public `/mcp` is a follow-up; local dev only for now.
 
 ## 10. Don't
 
-- ❌ Ship a component without a story.
+- ❌ Ship a complex component without a story.
+- ❌ Hand-author, re-style, or write stories for base primitives (`src/components/ui/*`) — they're vendored shadcn/ui, regenerated downstream (§1).
 - ❌ Keep or add stock/demo components (the `Example/*` template is on the way out).
 - ❌ Hardcode a value that belongs in a `@theme` token.
 - ❌ Reach for ad-hoc CSS when a utility exists.
@@ -211,8 +222,8 @@ Public `/mcp` is a follow-up; local dev only for now.
 
 Honest state — fix these as you go:
 
-- [ ] **Tailwind v4 not installed** — components still use inline styles (§5).
-- [ ] **`Button` has no story** → invisible in the catalog/MCP. Add `Button.stories.tsx` first.
-- [ ] **Stock `Example/*` template** (`src/stories/`) still present — remove once real components replace it.
+- [ ] **Leftover `src/components/Button/Button.tsx`** — a stock primitive duplicating [`ui/button.tsx`](src/components/ui/button.tsx). Delete it, don't give it a story (base primitives aren't curated here — §1).
+- [ ] **Stock `Example/*` template** (`src/stories/`) — staged for deletion; finish removing it.
+- [ ] **More complex components wanted** — `CollapsibleSidebar` is the only composed component so far; the catalog is thin until more land.
 - [ ] **No linter or test runner** — no ESLint; `run-story-tests` needs `@storybook/addon-vitest`.
 - [ ] **Public `/mcp` not served** — local dev only.
