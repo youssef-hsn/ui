@@ -26,3 +26,7 @@ pnpm-debug.log*
 # Vite / TS cache
 *.tsbuildinfo
 .vite/
+
+# Agent plans and specs (never committed)
+docs/superpowers/
+.superpowers/
