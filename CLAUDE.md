@@ -227,3 +227,4 @@ Honest state — fix these as you go:
 - [ ] **More complex components wanted** — `CollapsibleSidebar` is the only composed component so far; the catalog is thin until more land.
 - [ ] **No linter or test runner** — no ESLint; `run-story-tests` needs `@storybook/addon-vitest`.
 - [ ] **Public `/mcp` not served** — local dev only.
+- [ ] **`NavUser` › `MenuOpen` a11y is `todo`** — with the menu open, axe flags `aria-hidden-focus` on the Radix-hidden sibling subtree. Fix it, then drop the story's `a11y: { test: 'todo' }`.

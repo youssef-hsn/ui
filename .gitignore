@@ -30,3 +30,6 @@ pnpm-debug.log*
 # Agent plans and specs (never committed)
 docs/superpowers/
 .superpowers/
+
+# Vitest browser failure screenshots
+__screenshots__/
