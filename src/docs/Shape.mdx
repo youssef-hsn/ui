@@ -1,0 +1,42 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as ShapeStories from './Shape.stories'
+
+<Meta of={ShapeStories} />
+
+# Shape
+
+I prefer squircle (superellipse) corners to circular arcs. Every element in this library gets them by default.
+
+<Canvas of={ShapeStories.Comparison} />
+
+## Why
+
+- A circular corner jumps from zero curvature on the straight edge to `1/r` on the arc. The eye reads that jump as a faint kink.
+- A superellipse eases its curvature in from zero. It reads softer and friendlier, and it matches the continuous corners people know from iOS.
+
+## How it's implemented here
+
+- A global base rule gives every element and pseudo-element `corner-shape: squircle`.
+- `corner-round` restores a circular corner. I use it only for geometry that must stay circular, such as radial progress or crops aligned to SVG circles. `corner-squircle` exists for re-applying the default inside a `corner-round` subtree.
+- Browsers ignore properties they don't know, so the fallback to circular corners is automatic. Nothing breaks.
+
+## Support
+
+- Native in Chromium-based browsers since Chrome and Edge 139.
+- At the time of writing (05/12/2026), Safari and Firefox fall back to circular corners.
+- References: [MDN `corner-shape`](https://developer.mozilla.org/en-US/docs/Web/CSS/corner-shape) and [caniuse](https://caniuse.com/?search=corner-shape).
+
+## Radius
+
+With the same radius, a squircle sits closer to the corner. Its 45° inset is 0.159·r against 0.293·r for a circle. Matching a circular design's visual inset takes about 1.5–1.8× the radius. I deliberately keep the token scale unchanged: the squircle is a refinement, not a re-tune, and browsers without support keep exactly the radii they had.
+
+## Never polyfill
+
+Clip-path or JavaScript squircles clip borders, shadows, and focus rings, and they need a `ResizeObserver` per element. The native property degrades gracefully; a polyfill degrades everything.
+
+## For agents
+
+- Keep the global rule.
+- Reach for `corner-round` only for true circles.
+- Never ship a squircle polyfill.

@@ -47,6 +47,7 @@ Design principles, in priority order:
 3. **Comfortable density** — roomy padding and spacing; let things breathe.
 4. **Subtle, friendly motion** — short, eased transitions; never flashy.
 5. **Clean, legible type** — a neutral sans; weight for hierarchy, not decoration.
+6. **Squircle corners** — `corner-shape: squircle` is global; use `corner-round` only for true circles; never polyfill (see Foundations/Shape).
 
 Copy-pasteable **token seed** (a *starting point* — the committed tokens & components are the real source of truth; reconcile with them rather than overriding blindly):
 
