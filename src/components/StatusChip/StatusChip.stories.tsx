@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn } from 'storybook/test'
+import { expect, fn, waitFor } from 'storybook/test'
 
 import { StatusChip } from './StatusChip'
 
@@ -54,7 +54,9 @@ export const Actionable: Story = {
   play: async ({ args, canvas, userEvent }) => {
     const chip = canvas.getByRole('button', { name: 'Active, Change' })
     const before = chip.getBoundingClientRect().width
-    await userEvent.hover(chip)
+    await expect(canvas.getByText('Change')).not.toBeVisible()
+    chip.focus()
+    await waitFor(() => expect(canvas.getByText('Change')).toBeVisible())
     await expect(Math.abs(chip.getBoundingClientRect().width - before)).toBeLessThanOrEqual(0.5)
     await userEvent.click(chip)
     await expect(args.onAction).toHaveBeenCalledOnce()
