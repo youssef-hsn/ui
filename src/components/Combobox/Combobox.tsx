@@ -140,7 +140,8 @@ export function Combobox({
   const triggerText = () => {
     if (multiple) return hasSelection ? labels.selectedCount(values.length) : (placeholder ?? labels.placeholder)
     if (!value) return allOption?.label ?? placeholder ?? labels.placeholder
-    return selectedLabel ?? options.find((option) => option.value === value)?.label ?? labels.loading
+    const fallback = isLoading || isRefreshing ? labels.loading : labels.unresolved
+    return selectedLabel ?? options.find((option) => option.value === value)?.label ?? fallback
   }
 
   const trigger = (

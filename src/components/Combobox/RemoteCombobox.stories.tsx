@@ -16,6 +16,7 @@ import { DraftWorkspace } from '@/storyKit/draftWorkspace'
 import { createFakeSource, type FakeSourceConfig } from '@/storyKit/fakeSource'
 import { SeedDrafts } from '@/storyKit/seedDrafts'
 import { DraftHost } from '@/components/DraftStack/DraftHost'
+import { FormDialog } from '@/components/FormDialog/FormDialog'
 import { customerToOption, useOrderEntry, withOrderEntry } from '@/storyKit/orderEntry'
 import { type Customer, makeCustomers } from '@/storyKit/orderEntryData'
 import { portal, waitForPopoverToClose } from '@/storyKit/portal'
@@ -186,6 +187,29 @@ function BlockedCreatableCity({ onSelect }: StoryArgs) {
         )}
       />
     </div>
+  )
+}
+
+
+function OpenerWithCustomerField({ onSelect, onClose }: { onSelect: (option: ComboboxOption | undefined) => void; onClose: () => void }) {
+  const { customers } = useOrderEntry()
+  return (
+    <FormDialog open onClose={onClose} title="New order" submitLabel="Create order" pendingLabel="Creating…" onSubmit={onClose}>
+      <div className="grid gap-2">
+        <label htmlFor="opener-customer" className="text-sm font-medium">
+          Customer
+        </label>
+        <RemoteCombobox
+          id="opener-customer"
+          source={customers}
+          onSelect={onSelect}
+          createLabel="New customer"
+          renderCreateDialog={({ searchTerm, onCreated, onCancel }) => (
+            <CustomerForm initialName={searchTerm} onCreated={onCreated} onClose={onCancel} />
+          )}
+        />
+      </div>
+    </FormDialog>
   )
 }
 
@@ -446,6 +470,8 @@ export const InlineCreateInDraft: Story = {
     await createFromSearch(body, userEvent, trigger, 'Zephyr Imports')
     const bar = await body.findByRole('navigation', { name: 'Open drafts' })
     await expect(within(bar).getAllByRole('button')).toHaveLength(2)
+    await waitForPopoverToClose(canvasElement)
+    await waitFor(() => expect(body.getByLabelText('Name')).toHaveFocus())
     await userEvent.click(await body.findByRole('button', { name: 'Save' }))
     await expect(await body.findByRole('dialog', { name: 'New order' })).toBeInTheDocument()
     await waitFor(() => expect(body.getByRole('combobox', { name: 'Customer' })).toHaveTextContent('Zephyr Imports'))
@@ -469,6 +495,28 @@ export const NestedCreateChain: Story = {
     await userEvent.click(body.getByRole('button', { name: 'Save' }))
     await expect(await body.findByRole('dialog', { name: 'New order' })).toBeInTheDocument()
     await waitFor(() => expect(body.getByRole('combobox', { name: 'Customer' })).toHaveTextContent('Zephyr Imports'))
+  },
+}
+
+/** Closing the opener while its create child is open: saving the child selects nothing into the closed form. */
+export const CreateAfterOpenerClosed: Story = {
+  render: (args) => (
+    <DraftWorkspace>
+      <SeedDrafts
+        drafts={[{ title: 'New order', render: (close) => <OpenerWithCustomerField onSelect={args.onSelect} onClose={close} /> }]}
+      />
+      <DraftHost bar="tabs" />
+    </DraftWorkspace>
+  ),
+  play: async ({ args, canvasElement, userEvent }) => {
+    const body = portal(canvasElement)
+    await createFromSearch(body, userEvent, await body.findByRole('combobox', { name: 'Customer' }), 'Zephyr Imports')
+    const bar = await body.findByRole('navigation', { name: 'Open drafts' })
+    await waitForPopoverToClose(canvasElement)
+    await userEvent.click(within(bar).getByRole('button', { name: 'Close “New order” without saving' }))
+    await userEvent.click(await body.findByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(args.onSelect).not.toHaveBeenCalled()
   },
 }
 

@@ -12,6 +12,7 @@ export type ComboboxLabels = {
   selectedCount: (count: number) => string
   remove: (item: string) => string
   selectFirst: (parent: string) => string
+  unresolved: string
 }
 
 export const DEFAULT_COMBOBOX_LABELS: ComboboxLabels = {
@@ -27,4 +28,5 @@ export const DEFAULT_COMBOBOX_LABELS: ComboboxLabels = {
   selectedCount: (count) => `${count} selected`,
   remove: (item) => `Remove ${item}`,
   selectFirst: (parent) => `Select ${parent} first`,
+  unresolved: 'Selection unavailable',
 }

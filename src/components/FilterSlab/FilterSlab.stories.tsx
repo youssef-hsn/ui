@@ -129,7 +129,8 @@ export const LockedActiveValue: Story = {
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const body = portal(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: /^Filters/ }))
-    await userEvent.click(await body.findByRole('button', { name: 'Clear City' }))
+    await expect(await body.findByRole('combobox', { name: 'City' })).toHaveTextContent('Selection unavailable')
+    await userEvent.click(body.getByRole('button', { name: 'Clear City' }))
     await expect(args.onChange).toHaveBeenLastCalledWith({ city: undefined })
   },
 }

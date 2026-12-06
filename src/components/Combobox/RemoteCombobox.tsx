@@ -89,6 +89,12 @@ export function RemoteCombobox<T>({
   useLayoutEffect(() => {
     onCreatedRef.current = handleCreated
   })
+  useLayoutEffect(
+    () => () => {
+      onCreatedRef.current = () => {}
+    },
+    [],
+  )
 
   const canCreate = createLabel != null && renderCreateDialog != null && !disabled && !isBlocked
   const startCreate = () => {
