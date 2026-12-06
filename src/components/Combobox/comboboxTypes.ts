@@ -25,3 +25,10 @@ export type ComboboxSource<T> = {
   enabled?: boolean
   blockedBy?: string
 }
+
+/** Renders the dialog that creates a missing option. Call `onCreated` with the new option, or `onCancel`. */
+export type ComboboxCreateDialogRenderer = (input: {
+  searchTerm: string
+  onCreated: (option: ComboboxOption) => void
+  onCancel: () => void
+}) => ReactNode

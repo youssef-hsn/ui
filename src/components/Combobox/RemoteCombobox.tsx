@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
+import { useOptionalOpenDraft } from '@/components/DraftStack/useOpenDraft'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 
 import { Combobox } from './Combobox'
 import { DEFAULT_COMBOBOX_LABELS, type ComboboxLabels } from './comboboxLabels'
-import type { ComboboxOption, ComboboxSource } from './comboboxTypes'
+import type { ComboboxCreateDialogRenderer, ComboboxOption, ComboboxSource } from './comboboxTypes'
 import { useComboboxOptions } from './useComboboxOptions'
 import { useRememberedOptions } from './useRememberedOptions'
 
@@ -39,9 +40,13 @@ export interface RemoteComboboxProps<T> {
   id?: string
   /** Classes for the outer wrapper. */
   className?: string
+  /** Footer label for inline create, such as "New customer". Needs `renderCreateDialog`. */
+  createLabel?: string
+  /** Renders the create dialog. Inside a draft workspace it opens as a child draft; otherwise as a nested dialog. */
+  renderCreateDialog?: ComboboxCreateDialogRenderer
 }
 
-/** A combobox over a server-backed source with debounced, cancellable, paged search. Blocked while its source is disabled. */
+/** A combobox over a server-backed source with debounced, cancellable, paged search and optional inline create. Blocked while its source is disabled. */
 export function RemoteCombobox<T>({
   source,
   value,
@@ -52,6 +57,8 @@ export function RemoteCombobox<T>({
   pageSize,
   disabled = false,
   labels: labelOverrides,
+  createLabel,
+  renderCreateDialog,
   ...rest
 }: RemoteComboboxProps<T>) {
   const labels = { ...DEFAULT_COMBOBOX_LABELS, ...labelOverrides }
@@ -60,14 +67,64 @@ export function RemoteCombobox<T>({
   const result = useComboboxOptions(source, debouncedTerm.trim(), pageSize)
   const { remember, resolve } = useRememberedOptions(initialOptions)
   const isBlocked = source.enabled === false
+  const openDraft = useOptionalOpenDraft()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [pendingCreate, setPendingCreate] = useState<{ term: string } | null>(null)
+
+  const restoreFocus = () => requestAnimationFrame(() => triggerRef.current?.focus())
+
+  const handleSelect = (option: ComboboxOption | undefined) => {
+    if (option != null) remember(option)
+    if (!multiple) setSearchTerm('')
+    onSelect(option)
+  }
+
+  const handleCreated = (option: ComboboxOption) => {
+    remember(option)
+    setSearchTerm('')
+    onSelect(option)
+    restoreFocus()
+  }
+  const onCreatedRef = useRef(handleCreated)
+  useLayoutEffect(() => {
+    onCreatedRef.current = handleCreated
+  })
+
+  const canCreate = createLabel != null && renderCreateDialog != null && !disabled && !isBlocked
+  const startCreate = () => {
+    if (renderCreateDialog == null) return
+    const term = searchTerm.trim()
+    if (openDraft == null) {
+      setPendingCreate({ term })
+      return
+    }
+    openDraft({
+      summary: term || undefined,
+      render: (close) =>
+        renderCreateDialog({
+          searchTerm: term,
+          onCreated: (option) => {
+            onCreatedRef.current(option)
+            close()
+          },
+          onCancel: () => {
+            close()
+            restoreFocus()
+          },
+        }),
+    })
+  }
 
   const selectedOptions = multiple
     ? values.map((item) => resolve(item, result.options)).filter((option) => option != null)
     : []
 
   return (
+    <>
     <Combobox
       {...rest}
+      triggerRef={triggerRef}
+      createAction={canCreate ? { label: createLabel, onTrigger: startCreate } : undefined}
       labels={labelOverrides}
       options={result.options}
       value={value}
@@ -78,11 +135,7 @@ export function RemoteCombobox<T>({
       onOpenChange={(open) => {
         if (!open) setSearchTerm('')
       }}
-      onSelect={(option) => {
-        if (option != null) remember(option)
-        if (!multiple) setSearchTerm('')
-        onSelect(option)
-      }}
+      onSelect={handleSelect}
       selectedLabel={value != null ? resolve(value, result.options)?.label : undefined}
       selectedOptions={selectedOptions}
       totalCount={result.totalCount}
@@ -96,5 +149,18 @@ export function RemoteCombobox<T>({
       disabled={disabled || isBlocked}
       blockedHint={isBlocked && source.blockedBy != null ? labels.selectFirst(source.blockedBy) : undefined}
     />
+    {pendingCreate != null &&
+      renderCreateDialog?.({
+        searchTerm: pendingCreate.term,
+        onCreated: (option) => {
+          setPendingCreate(null)
+          handleCreated(option)
+        },
+        onCancel: () => {
+          setPendingCreate(null)
+          restoreFocus()
+        },
+      })}
+    </>
   )
 }

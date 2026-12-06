@@ -71,6 +71,8 @@ function OrderForm({ onClose }: { onClose: () => void }) {
 
 `FormDialog` notices it is inside a draft and renders as the draft's body instead of opening a nested dialog — the same form works with or without the provider.
 
+`RemoteCombobox` with `createLabel` and `renderCreateDialog` opens its create form as a child draft automatically, so "customer doesn't exist yet" never loses the order.
+
 ## State, self-contained by construction
 
 - **Pure transitions** (`pushDraft`, `removeDraft`, `lineageOf`, …) with no React, unit-tested on their own.

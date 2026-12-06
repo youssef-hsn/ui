@@ -11,7 +11,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { CityForm, CustomerForm, OrderForm } from '@/storyKit/demoForms'
+import { DraftWorkspace } from '@/storyKit/draftWorkspace'
 import { createFakeSource, type FakeSourceConfig } from '@/storyKit/fakeSource'
+import { SeedDrafts } from '@/storyKit/seedDrafts'
+import { DraftHost } from '@/components/DraftStack/DraftHost'
 import { customerToOption, useOrderEntry, withOrderEntry } from '@/storyKit/orderEntry'
 import { type Customer, makeCustomers } from '@/storyKit/orderEntryData'
 import { portal, waitForPopoverToClose } from '@/storyKit/portal'
@@ -130,6 +134,73 @@ function RegionCityFields({ onSelect }: StoryArgs) {
       </div>
     </div>
   )
+}
+
+function CreatableCustomerField({ onSelect, withRenderer = true }: StoryArgs & { withRenderer?: boolean }) {
+  const { customers } = useOrderEntry()
+  const [value, setValue] = useState<string>()
+  return (
+    <div className="grid w-72 gap-2">
+      <label htmlFor="customer" className="text-sm font-medium">
+        Customer
+      </label>
+      <RemoteCombobox
+        id="customer"
+        source={customers}
+        value={value}
+        onSelect={(option) => {
+          onSelect(option)
+          setValue(option?.value)
+        }}
+        createLabel="New customer"
+        renderCreateDialog={
+          withRenderer
+            ? ({ searchTerm, onCreated, onCancel }) => (
+                <CustomerForm initialName={searchTerm} onCreated={onCreated} onClose={onCancel} />
+              )
+            : undefined
+        }
+      />
+    </div>
+  )
+}
+
+function BlockedCreatableCity({ onSelect }: StoryArgs) {
+  const { cities } = useOrderEntry()
+  return (
+    <div className="grid w-72 gap-2">
+      <label htmlFor="city" className="text-sm font-medium">
+        City
+      </label>
+      <RemoteCombobox
+        id="city"
+        source={cities(undefined)}
+        onSelect={onSelect}
+        createLabel="New city"
+        renderCreateDialog={({ searchTerm, onCreated, onCancel }) => (
+          <CityForm initialName={searchTerm} regionID="" onCreated={onCreated} onClose={onCancel} />
+        )}
+      />
+    </div>
+  )
+}
+
+const OrderDraftWorkspace = () => (
+  <DraftWorkspace>
+    <SeedDrafts drafts={[{ title: 'New order', render: (close) => <OrderForm open onClose={close} /> }]} />
+    <DraftHost />
+  </DraftWorkspace>
+)
+
+const createFromSearch = async (
+  body: ReturnType<typeof portal>,
+  userEvent: { click: (element: Element) => Promise<void>; type: (element: Element, text: string) => Promise<void> },
+  trigger: HTMLElement,
+  name: string,
+) => {
+  await userEvent.click(trigger)
+  await userEvent.type(await body.findByPlaceholderText('Search…'), name)
+  await userEvent.click(await body.findByRole('button', { name: `Create “${name}”` }))
 }
 
 const RemoteComboboxForDocs = RemoteCombobox as unknown as ComponentType<StoryArgs>
@@ -326,6 +397,97 @@ export const InsideDialog: Story = {
 /** Mirrored for right-to-left layouts. */
 export const RightToLeft: Story = {
   globals: { direction: 'rtl' },
+}
+
+/** Creates a missing customer in a nested dialog, then selects it and returns focus to the trigger. */
+export const InlineCreate: Story = {
+  render: (args) => <CreatableCustomerField {...args} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = portal(canvasElement)
+    const trigger = canvas.getByRole('combobox', { name: 'Customer' })
+    await createFromSearch(body, userEvent, trigger, 'Zephyr Imports')
+    const dialog = await body.findByRole('dialog', { name: 'New customer' })
+    await expect(within(dialog).getByLabelText('Name')).toHaveValue('Zephyr Imports')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(trigger).toHaveTextContent('Zephyr Imports'))
+    await waitFor(() => expect(trigger).toHaveFocus())
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await userEvent.click(trigger)
+    await userEvent.type(body.getByPlaceholderText('Search…'), 'zephyr')
+    await expect(await body.findByRole('option', { name: /Zephyr Imports/ })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await waitForPopoverToClose(canvasElement)
+  },
+}
+
+/** Cancelling inline create selects nothing and returns focus to the trigger. */
+export const InlineCreateCancel: Story = {
+  render: (args) => <CreatableCustomerField {...args} />,
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const body = portal(canvasElement)
+    const trigger = canvas.getByRole('combobox', { name: 'Customer' })
+    await createFromSearch(body, userEvent, trigger, 'Zephyr Imports')
+    await userEvent.click(within(await body.findByRole('dialog', { name: 'New customer' })).getByRole('button', { name: 'Cancel' }))
+    await expect(args.onSelect).not.toHaveBeenCalled()
+    await waitFor(() => expect(trigger).toHaveFocus())
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+  },
+}
+
+/** Inside a draft workspace, inline create opens a child draft instead of a nested dialog. */
+export const InlineCreateInDraft: Story = {
+  render: () => <OrderDraftWorkspace />,
+  play: async ({ canvasElement, userEvent }) => {
+    const body = portal(canvasElement)
+    const trigger = await body.findByRole('combobox', { name: 'Customer' })
+    await createFromSearch(body, userEvent, trigger, 'Zephyr Imports')
+    const bar = await body.findByRole('navigation', { name: 'Open drafts' })
+    await expect(within(bar).getAllByRole('button')).toHaveLength(2)
+    await userEvent.click(await body.findByRole('button', { name: 'Save' }))
+    await expect(await body.findByRole('dialog', { name: 'New order' })).toBeInTheDocument()
+    await waitFor(() => expect(body.getByRole('combobox', { name: 'Customer' })).toHaveTextContent('Zephyr Imports'))
+  },
+}
+
+/** Order → new customer → new city: each create stacks a draft and flows its result back up. */
+export const NestedCreateChain: Story = {
+  render: () => <OrderDraftWorkspace />,
+  play: async ({ canvasElement, userEvent }) => {
+    const body = portal(canvasElement)
+    await createFromSearch(body, userEvent, await body.findByRole('combobox', { name: 'Customer' }), 'Zephyr Imports')
+    await userEvent.click(await body.findByRole('combobox', { name: 'Region' }))
+    await userEvent.click(await body.findByRole('option', { name: 'Coastal' }))
+    await waitForPopoverToClose(canvasElement)
+    await createFromSearch(body, userEvent, body.getByRole('combobox', { name: 'City' }), 'Port Vale')
+    const bar = await body.findByRole('navigation', { name: 'Open drafts' })
+    await waitFor(() => expect(within(bar).getAllByRole('button')).toHaveLength(3))
+    await userEvent.click(await body.findByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(body.getByRole('combobox', { name: 'City' })).toHaveTextContent('Port Vale'))
+    await userEvent.click(body.getByRole('button', { name: 'Save' }))
+    await expect(await body.findByRole('dialog', { name: 'New order' })).toBeInTheDocument()
+    await waitFor(() => expect(body.getByRole('combobox', { name: 'Customer' })).toHaveTextContent('Zephyr Imports'))
+  },
+}
+
+/** A blocked field offers no create action. */
+export const CreateHiddenWhenBlocked: Story = {
+  render: (args) => <BlockedCreatableCity {...args} />,
+  play: async ({ canvasElement }) => {
+    await expect(portal(canvasElement).queryByRole('button', { name: /Create|New city/ })).toBeNull()
+  },
+}
+
+/** A create label alone shows nothing: inline create needs a dialog renderer. */
+export const NoCreateWithoutRenderer: Story = {
+  render: (args) => <CreatableCustomerField {...args} withRenderer={false} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = portal(canvasElement)
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Customer' }))
+    await body.findAllByRole('option')
+    await expect(body.queryByRole('button', { name: /Create|New customer/ })).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await waitForPopoverToClose(canvasElement)
+  },
 }
 
 function fetchCalls(spy: (input: ComboboxFetchInput) => void): ComboboxFetchInput[] {

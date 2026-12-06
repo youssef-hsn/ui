@@ -56,6 +56,17 @@ Because each layer holds one thing, the components stay small and the same `Comb
 
 A source factory takes the parent value, sets `enabled: Boolean(parent)`, and names the parent in `blockedBy`. While the parent is empty, the child is blocked and explains why. Clearing the child when the parent changes is the caller's job — `FilterSlab` does it declaratively with `clears`.
 
+## Inline create
+
+When the option doesn't exist yet, `RemoteCombobox` can create it without leaving the form. Pass `createLabel` (shown in the footer, or `Create “term”` once something is typed) and `renderCreateDialog`, which receives the typed term plus `onCreated` and `onCancel`. Without a renderer — or while the field is blocked — no create action appears.
+
+- **Inside a draft workspace** (a `DraftStackProvider` is above), the create form opens as a child draft on top of the current one, so the half-typed parent waits safely and the bar shows both. Creates can chain: order → new customer → new city.
+- **Anywhere else**, the create form renders next to the combobox and `FormDialog` opens its own nested dialog.
+- **Either way**, `onCreated(option)` snapshots the new option, clears the search, selects it, and returns focus to the trigger after the dialog or draft closes. Cancelling selects nothing and also returns focus.
+
+<Canvas of={RemoteStories.InlineCreate} />
+<Canvas of={RemoteStories.NestedCreateChain} />
+
 ## Accessibility
 
 - The trigger is labelled with a `<label htmlFor>`.

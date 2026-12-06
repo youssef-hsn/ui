@@ -5,6 +5,7 @@ import { RemoteCombobox } from '@/components/Combobox/RemoteCombobox'
 import { useOpenDraft } from '@/components/DraftStack/useOpenDraft'
 import { FormDialog } from '@/components/FormDialog/FormDialog'
 import { Button } from '@/components/ui/button'
+import type { ComboboxOption } from '@/components/Combobox/comboboxTypes'
 import { Input } from '@/components/ui/input'
 
 import { useOrderEntry } from './orderEntry'
@@ -38,6 +39,10 @@ export function OrderForm({ open, onClose, onSubmit }: { open: boolean; onClose:
           source={customers}
           value={customerID}
           onSelect={(option) => setCustomerID(option?.value)}
+          createLabel="New customer"
+          renderCreateDialog={({ searchTerm, onCreated, onCancel }) => (
+            <CustomerForm initialName={searchTerm} onCreated={onCreated} onClose={onCancel} />
+          )}
         />
       </div>
       <div className="grid gap-2">
@@ -112,6 +117,103 @@ export function NameForm({
           Add {childTitle}
         </Button>
       )}
+    </FormDialog>
+  )
+}
+
+/** A "New customer" form: name (prefilled from the search), region, and a city blocked until a region is picked. */
+export function CustomerForm({
+  initialName,
+  onCreated,
+  onClose,
+}: {
+  initialName: string
+  onCreated: (option: ComboboxOption) => void
+  onClose: () => void
+}) {
+  const { regions, cities, addCustomer } = useOrderEntry()
+  const [name, setName] = useState(initialName)
+  const [regionID, setRegionID] = useState<string>()
+  const [cityID, setCityID] = useState<string>()
+
+  return (
+    <FormDialog
+      open
+      onClose={onClose}
+      title="New customer"
+      submitLabel="Save"
+      pendingLabel="Saving…"
+      onSubmit={() => onCreated(addCustomer(name.trim() || initialName))}
+    >
+      <div className="grid gap-2">
+        <label htmlFor="customer-name" className="text-sm font-medium">
+          Name
+        </label>
+        <Input id="customer-name" value={name} onChange={(event) => setName(event.target.value)} />
+      </div>
+      <div className="grid gap-2">
+        <label htmlFor="customer-region" className="text-sm font-medium">
+          Region
+        </label>
+        <LocalCombobox
+          id="customer-region"
+          options={regions}
+          value={regionID}
+          onSelect={(option) => {
+            setRegionID(option?.value)
+            setCityID(undefined)
+          }}
+        />
+      </div>
+      <div className="grid gap-2">
+        <label htmlFor="customer-city" className="text-sm font-medium">
+          City
+        </label>
+        <RemoteCombobox
+          id="customer-city"
+          source={cities(regionID)}
+          value={cityID}
+          onSelect={(option) => setCityID(option?.value)}
+          createLabel="New city"
+          renderCreateDialog={({ searchTerm, onCreated: onCityCreated, onCancel }) => (
+            <CityForm initialName={searchTerm} regionID={regionID ?? ''} onCreated={onCityCreated} onClose={onCancel} />
+          )}
+        />
+      </div>
+    </FormDialog>
+  )
+}
+
+/** A "New city" form for a region, with the name prefilled from the search. */
+export function CityForm({
+  initialName,
+  regionID,
+  onCreated,
+  onClose,
+}: {
+  initialName: string
+  regionID: string
+  onCreated: (option: ComboboxOption) => void
+  onClose: () => void
+}) {
+  const { addCity } = useOrderEntry()
+  const [name, setName] = useState(initialName)
+
+  return (
+    <FormDialog
+      open
+      onClose={onClose}
+      title="New city"
+      submitLabel="Save"
+      pendingLabel="Saving…"
+      onSubmit={() => onCreated(addCity(name.trim() || initialName, regionID))}
+    >
+      <div className="grid gap-2">
+        <label htmlFor="city-name" className="text-sm font-medium">
+          Name
+        </label>
+        <Input id="city-name" value={name} onChange={(event) => setName(event.target.value)} />
+      </div>
     </FormDialog>
   )
 }
