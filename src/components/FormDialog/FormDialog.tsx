@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 
+import { useDraftControls } from '@/components/DraftStack/draftStackContext'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 
 import { DIALOG_LAYOUT_CLASS } from './dialogLayout'
+import { DraftFormDialog } from './DraftFormDialog'
 import { FormDialogBody } from './FormDialogBody'
 
 const CLOSE_BUTTON_AT_INLINE_END = '[&>[data-slot=dialog-close]]:right-auto [&>[data-slot=dialog-close]]:end-4'
@@ -39,8 +41,14 @@ export interface FormDialogProps {
   contentClassName?: string
 }
 
-/** A create/edit dialog with a scrolling body, the error pinned next to the actions, and a submit that never bubbles. */
-export function FormDialog({
+/** A create/edit dialog with a scrolling body, the error pinned next to the actions, and a submit that never bubbles. Inside a draft, it renders as that draft's body instead of a nested dialog. */
+export function FormDialog(props: FormDialogProps) {
+  const draft = useDraftControls()
+  if (draft != null) return props.open ? <DraftFormDialog draftID={draft.id} {...props} /> : null
+  return <StandaloneFormDialog {...props} />
+}
+
+function StandaloneFormDialog({
   open,
   onClose,
   title,

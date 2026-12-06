@@ -2,7 +2,9 @@ import { useState } from 'react'
 
 import { LocalCombobox } from '@/components/Combobox/LocalCombobox'
 import { RemoteCombobox } from '@/components/Combobox/RemoteCombobox'
+import { useOpenDraft } from '@/components/DraftStack/useOpenDraft'
 import { FormDialog } from '@/components/FormDialog/FormDialog'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 import { useOrderEntry } from './orderEntry'
@@ -55,6 +57,61 @@ export function OrderForm({ open, onClose, onSubmit }: { open: boolean; onClose:
         </label>
         <Input id="order-reference" value={reference} onChange={(event) => setReference(event.target.value)} />
       </div>
+    </FormDialog>
+  )
+}
+
+/** A one-field draft form. With `childTitles`, it can open the next title as a child draft. */
+export function NameForm({
+  title,
+  onClose,
+  onSubmit,
+  childTitles = [],
+}: {
+  title: string
+  onClose: () => void
+  onSubmit?: (title: string) => void
+  childTitles?: string[]
+}) {
+  const openDraft = useOpenDraft()
+  const [childTitle, ...grandchildTitles] = childTitles
+  const fieldID = `${title.toLowerCase().replaceAll(' ', '-')}-name`
+
+  return (
+    <FormDialog
+      open
+      onClose={onClose}
+      title={title}
+      submitLabel="Save"
+      pendingLabel="Saving…"
+      onSubmit={() => {
+        onSubmit?.(title)
+        onClose()
+      }}
+    >
+      <div className="grid gap-2">
+        <label htmlFor={fieldID} className="text-sm font-medium">
+          {title} name
+        </label>
+        <Input id={fieldID} />
+      </div>
+      {childTitle != null && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="justify-self-start"
+          onClick={() =>
+            openDraft({
+              title: childTitle,
+              render: (close) => (
+                <NameForm title={childTitle} childTitles={grandchildTitles} onSubmit={onSubmit} onClose={close} />
+              ),
+            })
+          }
+        >
+          Add {childTitle}
+        </Button>
+      )}
     </FormDialog>
   )
 }
