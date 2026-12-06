@@ -233,4 +233,9 @@ Honest state — fix these as you go:
 - [ ] **No linter** — Biome is the intended toolchain; until then, match the existing style by hand.
 - [ ] **Follow-up pattern candidates** — a wizard kit, fill-upward cascading selects, a lazy paged tree board, a realtime notification bell, a generated-code preview field, drill-down links that carry filters, reading-preference controls, and a focus-page form shell.
 - [ ] **Public `/mcp` not served** — local dev only.
+- [ ] **No dark-theme story run** — the a11y gate runs in light mode only; add a second Vitest storybook project with `initialGlobals: { theme: 'dark' }` (Storybook's documented pattern) so dark contrast can't regress.
+- [ ] **Layers draft bar slivers are 28 px tall** — below the 36 px target; consider a taller hit area that keeps the 1.75 rem visual.
+- [ ] **Blocked remote filter with an unknown label shows "Loading…"** — e.g. a shared link sets a city with no region; pass `initialOptions` or resolve the label so the trigger doesn't imply a pending request.
+- [ ] **Manual checks pending** — hover-only reveals (StatusChip, ViewSwitcher) and AppTopBar pointer-drag can't be exercised by synthetic events; walk every new story in RTL; wheel/touch-scroll a long paged list in `RemoteCombobox › InsideDialog` in Chrome and Safari.
+- [ ] **No `PRODUCT.md` / `DESIGN.md`** — run `/impeccable init` so critiques read this library's flavor.
 - [ ] **`NavUser` › `MenuOpen` a11y is `todo`** — with the menu open, axe flags `aria-hidden-focus` on the Radix-hidden sibling subtree. Fix it, then drop the story's `a11y: { test: 'todo' }`.
