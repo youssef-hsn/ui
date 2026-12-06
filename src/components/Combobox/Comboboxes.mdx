@@ -62,6 +62,7 @@ When the option doesn't exist yet, `RemoteCombobox` can create it without leavin
 
 - **Inside a draft workspace** (a `DraftStackProvider` is above), the create form opens as a child draft on top of the current one, so the half-typed parent waits safely and the bar shows both. Creates can chain: order → new customer → new city.
 - **Anywhere else**, the create form renders next to the combobox and `FormDialog` opens its own nested dialog.
+- **Context:** the child-draft path renders the create form under `DraftStackProvider`, so it sees only contexts above the provider; the nested-dialog path keeps the combobox's own context. Keep providers the create form needs above `DraftStackProvider`.
 - **Either way**, `onCreated(option)` snapshots the new option, clears the search, selects it, and returns focus to the trigger after the dialog or draft closes. Cancelling selects nothing and also returns focus.
 
 <Canvas of={RemoteStories.InlineCreate} />

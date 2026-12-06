@@ -24,6 +24,7 @@ Stacked, minimizable "draft" dialogs for screens where finishing one record need
 - **One shared dialog** shows the active draft. Paused drafts stay mounted, hidden, with everything they hold.
 - **Minimize** parks the whole stack in the tray; resuming brings it back exactly as it was.
 - **The limit** (default 5) evicts the oldest draft that is not in the new draft's lineage, and reports it through `onEvict`.
+- **Context boundary.** Draft forms are rendered by the provider, so they see only the React contexts *above* `DraftStackProvider` — not the contexts around the button that opened them. Put shared providers (query client, i18n, form-library providers, data scopes) above the provider, or pass what a draft needs through its `render` closure.
 
 ## Choosing a top bar
 
@@ -102,8 +103,9 @@ function OrderForm({ onClose }: { onClose: () => void }) {
 | Interaction | `dismiss="close"` (default) | `dismiss="minimize"` |
 | --- | --- | --- |
 | Escape | Discards the active draft and resumes its opener | Minimizes the stack |
-| Outside click, one draft | Discards the draft | Minimizes the stack |
-| Outside click, stacked | Minimizes the stack | Minimizes the stack |
+| Outside press | Minimizes the stack | Minimizes the stack |
+
+An outside press never discards: a stray click must not cost a half-typed form.
 
 - **Focus** goes to the first field when a draft opens or resumes, and back to the combobox trigger after an inline create.
 
@@ -121,3 +123,4 @@ function OrderForm({ onClose }: { onClose: () => void }) {
 - **Closing an opener keeps the child usable.** The child becomes a root; its create callback becomes a no-op, so nothing is selected into a closed form.
 - **Eviction** is reported through `onEvict` with the discarded draft.
 - **Logout** calls `clear()`, or unmounts the provider.
+- **Missing context in a draft** means a provider sits below `DraftStackProvider`; move it above (see Model).
