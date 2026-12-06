@@ -1,4 +1,4 @@
-import { type CSSProperties, useLayoutEffect, useRef } from 'react'
+import { type CSSProperties, useEffect, useLayoutEffect, useRef } from 'react'
 
 import { DIALOG_LAYOUT_CLASS } from '@/components/FormDialog/dialogLayout'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -16,7 +16,7 @@ import { focusFirstField } from './focusFirstField'
 export interface DraftHostProps {
   /** The style of the bar that shows open drafts. */
   bar?: DraftBarVariant
-  /** What Escape and a single draft's outside press do: discard the active draft, or minimize the stack. */
+  /** What Escape does: discard the active draft, or minimize the stack. An outside press always minimizes, so it never discards work. */
   dismiss?: 'close' | 'minimize'
   /** Overrides for any user-facing string. */
   labels?: Partial<DraftLabels>
@@ -24,6 +24,8 @@ export interface DraftHostProps {
 
 function DraftSlot({ drafts, activeID, runtime }: { drafts: Draft[]; activeID: string | null; runtime: DraftRuntime }) {
   const slot = useRef<HTMLDivElement>(null)
+  const previousActiveID = useRef(activeID)
+  const pendingFocus = useRef(0)
 
   useLayoutEffect(() => {
     const element = slot.current
@@ -35,10 +37,24 @@ function DraftSlot({ drafts, activeID, runtime }: { drafts: Draft[]; activeID: s
       container.hidden = draft.id !== activeID
       if (draft.id === activeID) activeContainer = container
     }
+    const hasSwitched = previousActiveID.current !== activeID
+    previousActiveID.current = activeID
+    if (activeContainer == null) return
     const focused = element.ownerDocument.activeElement
     const isFocusLost = focused == null || focused === element.ownerDocument.body || focused.closest('[hidden]') != null
-    if (activeContainer != null && isFocusLost) focusFirstField(activeContainer)
+    if (isFocusLost) {
+      focusFirstField(activeContainer)
+      return
+    }
+    if (!hasSwitched) return
+    cancelAnimationFrame(pendingFocus.current)
+    // Deferred: a closing popover's focus trap is removed in a passive effect and would pull focus back.
+    pendingFocus.current = requestAnimationFrame(() => {
+      if (!activeContainer.contains(element.ownerDocument.activeElement)) focusFirstField(activeContainer)
+    })
   }, [drafts, activeID, runtime])
+
+  useEffect(() => () => cancelAnimationFrame(pendingFocus.current), [])
 
   return <div ref={slot} className="flex min-h-0 flex-1 flex-col" />
 }
@@ -87,7 +103,6 @@ export function DraftHost({ bar = 'numbered', dismiss = 'close', labels: labelOv
             event.preventDefault()
             return
           }
-          if (!isStacked && dismiss !== 'minimize') return
           event.preventDefault()
           actions.minimize()
         }}

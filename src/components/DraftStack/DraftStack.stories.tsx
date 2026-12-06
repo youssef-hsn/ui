@@ -215,6 +215,19 @@ export const PressOutsideMinimizesStack: Story = {
   },
 }
 
+/** Pressing outside a single draft minimizes it too; an outside press never discards work. */
+export const PressOutsideMinimizesSingleDraft: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = portal(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'New order' }))
+    await body.findByRole('dialog', { name: 'New order' })
+    const overlay = canvasElement.ownerDocument.querySelector('[data-slot="dialog-overlay"]') as HTMLElement
+    await userEvent.pointer({ keys: '[MouseLeft]', target: overlay })
+    await expectNoDialog(canvasElement)
+    await expect(canvas.getByText('Drafts: 1')).toBeInTheDocument()
+  },
+}
+
 /** Escape discards only the active child and resumes its opener. */
 export const EscapeClosesActiveChild: Story = {
   play: async (context) => {
