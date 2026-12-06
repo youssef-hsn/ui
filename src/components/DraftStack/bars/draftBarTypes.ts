@@ -2,7 +2,7 @@ import type { DraftLabels } from '../draftLabels'
 import type { Draft } from '../draftStack'
 
 /** The available styles of the bar that shows open drafts. */
-export type DraftBarVariant = 'numbered'
+export type DraftBarVariant = 'numbered' | 'tabs' | 'breadcrumb' | 'layers'
 
 /** What every bar style receives. `drafts[0]` is the newest. */
 export type DraftBarProps = {
