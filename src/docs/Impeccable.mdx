@@ -1,0 +1,47 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Workflow/Impeccable" />
+
+# Impeccable
+
+How the components in this catalog get designed, and why I run every one of them through `/impeccable`.
+
+## Why I use it
+
+Left alone, agents reach for reflexive, generic UI: the same card, the same gradient, the same spacing everywhere. `/impeccable` makes them design deliberately. It loads the product context first, picks a register (this catalog is product UI, not a marketing page), and then holds the work to concrete rules:
+
+- Text contrast of at least 4.5:1.
+- A reduced-motion fallback for every animation.
+- The full state set — default, hover, focus, active, disabled, loading, empty, error.
+- No side-stripe borders, gradient text, or glass effects.
+- A semantic z-index scale instead of magic numbers.
+
+It is the most useful skill I have for keeping this catalog on-flavor.
+
+## How components here get made
+
+| Command | What it gives |
+| --- | --- |
+| `shape` | A design brief before any code — scene, color strategy, shared rules, anti-goals. The draft bars started as one. |
+| `craft` | `shape` plus the build. |
+| `critique` | A heuristic UX review with findings ranked P0–P3. |
+| `audit` | Accessibility, performance, responsive, and theming checks. |
+| `polish` | The final pass over spacing, alignment, and motion. |
+| `harden` | Errors, i18n, overflow, and edge states. |
+| `live` | Variants generated and compared in the running Storybook. |
+| `init`, `document` | Write `PRODUCT.md` and `DESIGN.md`, so every other command critiques against this library's flavor. |
+
+## Checklist for a new composed component
+
+1. `/impeccable shape` — agree on the brief.
+2. Build it with stories whose `play` functions prove the behavior.
+3. `pnpm test` — stories, a11y gate, and unit tests all green.
+4. `/impeccable critique` and `/impeccable audit` with Storybook running.
+5. Fix every P0 and P1; log P2+ in the backlog.
+6. `/impeccable polish`.
+
+## Tips
+
+- Keep `PRODUCT.md` and `DESIGN.md` current. They are the context every command reads; stale context means confident, wrong advice.
+- Critique with Storybook running, so the review sees rendered states rather than guessing from code.
+- When the a11y gate and impeccable disagree, fix both — they catch different things.
