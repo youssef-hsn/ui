@@ -1,0 +1,85 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as RemoteStories from './RemoteCombobox.stories'
+
+<Meta title="Patterns/Comboboxes" />
+
+# Comboboxes
+
+Three layers, one look. Every combobox renders through the same presentational `Combobox`; the wrapper you pick decides where options come from.
+
+## Choosing
+
+| Use | When |
+| --- | --- |
+| `Combobox` | You already own the data, the search, and the selection, and just need the UI. |
+| `LocalCombobox` | A bounded enumeration that never grows — statuses, warehouses, regions — up to roughly 200 options. |
+| `RemoteCombobox` | Anything that grows with your data or lives on a server — customers, products, cities. |
+
+**Rule:** never fetch a growing list whole and filter it in the browser. If the list can grow, it is remote.
+
+## Anatomy and states
+
+A labelled trigger, a modal popover with a search box, option rows with an optional mono code and description, and a footer for paging, inline create, and a secondary action.
+
+<Canvas of={RemoteStories.Default} />
+<Canvas of={RemoteStories.LoadMore} />
+<Canvas of={RemoteStories.BlockedByParent} />
+<Canvas of={RemoteStories.ServerError} />
+
+## State ownership
+
+| State | Owner |
+| --- | --- |
+| Open or closed | The presentational `Combobox` — the only state it keeps. |
+| Search term | The wrapper (`LocalCombobox` or `RemoteCombobox`), reset on close and after a single pick. |
+| Pages of results | TanStack Query, keyed by scope, term, and page size. |
+| Labels of picked options | Snapshots taken when picked, so labels survive paging and searches that no longer return them. |
+| Selected IDs | Your form. The combobox reports picks; it never stores the value. |
+
+Because each layer holds one thing, the components stay small and the same `Combobox` serves both local and remote data without branching.
+
+## Optimizations
+
+- **A 300 ms debounce** turns a burst of keystrokes into one request.
+- **One query key per scope, term, and page size**, so a late response lands in its own cache entry and can never overwrite newer results.
+- **`signal` is passed to `fetchPage`**; pass it to `fetch` and superseded requests abort.
+- **Previous results stay visible while typing**, with a spinner and `aria-busy` — but only within the same scope. Changing a parent field never shows the old parent's options.
+- **5-row pages that grow on demand** keep first paint fast; "Load more (n left)" appends.
+- **A 5-minute `staleTime`**, so reopening a combobox reuses its pages.
+- **Local search normalizes once per options change.** Case, Latin accents, Arabic diacritics, tatweel, and letter forms are folded into a prebuilt index, so a keystroke only does substring checks.
+- **Define sources at module scope** (or memoize them) so `toOption` keeps a stable identity and the option list isn't rebuilt every render.
+- **A `modal` popover** keeps wheel and touch scrolling working inside dialogs, which lock scroll outside their own content.
+- **`aria-disabled` instead of `disabled`** keeps a blocked trigger focusable, so its "Select a region first" hint stays reachable.
+
+## Dependent comboboxes
+
+A source factory takes the parent value, sets `enabled: Boolean(parent)`, and names the parent in `blockedBy`. While the parent is empty, the child is blocked and explains why. Clearing the child when the parent changes is the caller's job — `FilterSlab` does it declaratively with `clears`.
+
+## Accessibility
+
+- The trigger is labelled with a `<label htmlFor>`.
+- Focus moves to the search box on open, inside dialogs too.
+- Chip remove buttons are named "Remove ⟨label⟩" and have tooltips.
+- A blocked trigger links its hint through `aria-describedby`.
+
+## Code
+
+```tsx
+import type { ComboboxSource } from '@/components/Combobox/comboboxTypes'
+
+type Customer = { id: string; name: string; code: string }
+
+export const customerSource = (scope: string): ComboboxSource<Customer> => ({
+  queryKey: ['customers', scope],
+  fetchPage: async ({ page, pageSize, searchTerm, signal }) => {
+    const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize), q: searchTerm })
+    const response = await fetch(`/api/${scope}/customers?${params}`, { signal })
+    if (!response.ok) throw new Error((await response.json()).message)
+    return response.json()
+  },
+  toOption: (customer) => ({ value: customer.id, label: customer.name, code: customer.code }),
+  enabled: Boolean(scope),
+  blockedBy: 'a branch',
+})
+```

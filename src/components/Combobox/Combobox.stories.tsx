@@ -162,7 +162,7 @@ export const FirstLoad: Story = {
   },
 }
 
-/** A background refresh keeps the rows visible, dimmed, with a spinner in the search box. */
+/** A background refresh keeps the rows visible with a spinner in the search box. */
 export const Refreshing: Story = {
   args: { isRefreshing: true },
 }

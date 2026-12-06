@@ -11,20 +11,14 @@ export interface ComboboxOptionRowProps {
   option: ComboboxOption
   /** Shows the check mark. */
   isPicked: boolean
-  /** Dims the row while a refresh is in flight. */
-  isDimmed?: boolean
   /** Called when the row is chosen by click or keyboard. */
   onPick: (option: ComboboxOption) => void
 }
 
 /** One option: a check mark, the label, an optional mono code badge, and an optional description line. */
-export function ComboboxOptionRow({ option, isPicked, isDimmed = false, onPick }: ComboboxOptionRowProps) {
+export function ComboboxOptionRow({ option, isPicked, onPick }: ComboboxOptionRowProps) {
   return (
-    <CommandItem
-      value={option.value}
-      onSelect={() => onPick(option)}
-      className={cn('transition-opacity duration-150 ease-out', isDimmed && 'opacity-60')}
-    >
+    <CommandItem value={option.value} onSelect={() => onPick(option)}>
       <Check aria-hidden className={cn('size-4', isPicked ? 'opacity-100' : 'opacity-0')} />
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="flex min-w-0 items-center gap-2">

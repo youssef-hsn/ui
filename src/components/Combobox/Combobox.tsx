@@ -43,7 +43,7 @@ export interface ComboboxProps {
   isLoadingMore?: boolean
   /** First load: shows skeleton rows instead of options. */
   isLoading?: boolean
-  /** Background refresh: keeps rows visible, dimmed, with a spinner in the search box. */
+  /** Background refresh: keeps rows visible with a spinner in the search box and `aria-busy` on the list. */
   isRefreshing?: boolean
   /** A human message for a failed load. */
   error?: string
@@ -206,7 +206,6 @@ export function Combobox({
                       key={option.value}
                       option={option}
                       isPicked={isPicked(option.value)}
-                      isDimmed={isRefreshing}
                       onPick={pick}
                     />
                   ))}
