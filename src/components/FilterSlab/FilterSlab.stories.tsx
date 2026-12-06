@@ -64,7 +64,7 @@ function UrlBackedFilterSlab(args: FilterSlabProps<OrderFilters>) {
 
 const meta = {
   title: 'Components/FilterSlab',
-  component: FilterSlab<OrderFilters>,
+  component: FilterSlab,
   decorators: [withOrderEntry, withQueryClient],
   parameters: {
     layout: 'centered',

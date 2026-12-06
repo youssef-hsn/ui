@@ -31,7 +31,7 @@ function ControlledViewSwitcher(args: ViewSwitcherProps<View>) {
 
 const meta = {
   title: 'Components/ViewSwitcher',
-  component: ViewSwitcher<View>,
+  component: ViewSwitcher,
   parameters: {
     layout: 'centered',
     docs: {

@@ -1,4 +1,4 @@
-import { type ComponentType, useState } from 'react'
+import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor, within } from 'storybook/test'
 
@@ -24,20 +24,24 @@ import { withQueryClient } from '@/storyKit/withQueryClient'
 import type { ComboboxFetchInput, ComboboxOption, ComboboxSource } from './comboboxTypes'
 import { normalizeSearchText } from './filterOptions'
 import { LocalCombobox } from './LocalCombobox'
-import { RemoteCombobox } from './RemoteCombobox'
+import { RemoteCombobox, type RemoteComboboxProps } from './RemoteCombobox'
 
-type StoryArgs = {
-  /** Called with the picked option. */
-  onSelect: (option: ComboboxOption | undefined) => void
+type StoryArgs = RemoteComboboxProps<Customer> & {
   /** Spy on every page request the field makes. */
   onFetch: (input: ComboboxFetchInput) => void
-  /** Allows several picks. */
-  multiple?: boolean
   /** Simulated server latency, fixed or per search term. */
   latencyMs?: FakeSourceConfig<Customer>['latencyMs']
   /** Makes the simulated server fail with a message. */
   failWith?: FakeSourceConfig<Customer>['failWith']
 }
+
+const DOCS_CUSTOMERS = makeCustomers(48)
+const DOCS_SOURCE = createFakeSource({
+  key: ['customers-docs'],
+  items: () => DOCS_CUSTOMERS,
+  toOption: customerToOption,
+  searchText: (customer) => `${customer.name} ${customer.code}`,
+})
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -203,11 +207,9 @@ const createFromSearch = async (
   await userEvent.click(await body.findByRole('button', { name: `Create “${name}”` }))
 }
 
-const RemoteComboboxForDocs = RemoteCombobox as unknown as ComponentType<StoryArgs>
-
 const meta = {
   title: 'Components/RemoteCombobox',
-  component: RemoteComboboxForDocs,
+  component: RemoteCombobox,
   decorators: [withQueryClient, withOrderEntry],
   parameters: {
     layout: 'centered',
@@ -223,7 +225,8 @@ const meta = {
   },
   tags: ['autodocs'],
   render: (args) => <CustomerField {...args} />,
-  args: { onSelect: fn(), onFetch: fn() },
+  args: { source: DOCS_SOURCE, onSelect: fn(), onFetch: fn() },
+  argTypes: { source: { control: false } },
 } satisfies Meta<StoryArgs>
 
 export default meta
