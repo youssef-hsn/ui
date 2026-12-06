@@ -1,3 +1,5 @@
+import { CircleAlert } from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -23,7 +25,10 @@ export function ComboboxStatus({ error, onRetry, retryLabel, isLoading, isEmpty,
   if (error != null) {
     return (
       <div className="grid gap-2 p-3 text-sm">
-        <p className="text-destructive">{error}</p>
+        <p className="flex items-start gap-2">
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
+          <span>{error}</span>
+        </p>
         {onRetry != null && (
           <Button type="button" variant="ghost" size="sm" className="justify-self-start" onClick={onRetry}>
             {retryLabel}
