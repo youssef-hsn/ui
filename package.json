@@ -11,7 +11,8 @@
     "build-storybook": "storybook build",
     "test": "vitest run",
     "test:unit": "vitest run --project=unit",
-    "test:stories": "vitest run --project=storybook"
+    "test:stories": "vitest run --project=storybook",
+    "chromatic": "pnpm dlx chromatic --exit-zero-on-changes"
   },
   "dependencies": {
     "@radix-ui/react-avatar": "^1.2.2",
