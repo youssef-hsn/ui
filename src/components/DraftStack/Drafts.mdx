@@ -1,0 +1,126 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as BarStories from './DraftBars.stories'
+import * as DraftStories from './DraftStack.stories'
+import * as TrayStories from './DraftTray.stories'
+
+<Meta title="Patterns/Interdependent dialogs" />
+
+# Interdependent dialogs
+
+Stacked, minimizable "draft" dialogs for screens where finishing one record needs another.
+
+<Canvas of={DraftStories.Stacked} />
+
+## When to use
+
+- **Use it** in data-input-intensive apps whose dialogs rely on each other: finishing a record needs another that may not exist yet (order → customer → city). Operators get interrupted mid-entry, and half-typed forms must wait safely instead of being lost.
+- **Don't use it** until the inline options are exhausted: an inline field, a side sheet, or a focus page are lighter.
+- **Not for** confirmations (use an alert dialog) or true multi-step flows (use a wizard page).
+
+## Model
+
+- A **stack of drafts**, newest first. Each draft records the draft that opened it, so lineage is known.
+- **One shared dialog** shows the active draft. Paused drafts stay mounted, hidden, with everything they hold.
+- **Minimize** parks the whole stack in the tray; resuming brings it back exactly as it was.
+- **The limit** (default 5) evicts the oldest draft that is not in the new draft's lineage, and reports it through `onEvict`.
+- **Context boundary.** Draft forms are rendered by the provider, so they see only the React contexts *above* `DraftStackProvider` — not the contexts around the button that opened them. Put shared providers (query client, i18n, form-library providers, data scopes) above the provider, or pass what a draft needs through its `render` closure.
+
+## Choosing a top bar
+
+| Bar | Fits best | Density | Shows lineage | Comfortable max |
+| --- | --- | --- | --- | --- |
+| Numbered | Dense screens; operators who think "the one I just opened" | Most compact | No | ~6 |
+| Tabs | Unrelated drafts side by side; closing any draft directly | Wide | No | ~5 at 11 rem each |
+| Breadcrumb | Deep create chains (order › customer › city) | Medium | Yes | Any depth; unrelated drafts in "+N" |
+| Layers | A sense of physical depth with few drafts | Light | No | 3 visible, rest in "+N" |
+| Tray · button | Resuming the whole stack from the app header | Icon | No | Count only |
+| Tray · menu | Jumping straight to one minimized draft | Icon + menu | No | Any |
+
+<Canvas of={BarStories.Tabs} />
+<Canvas of={BarStories.Breadcrumb} />
+<Canvas of={TrayStories.Menu} />
+
+## Wiring
+
+```tsx
+import { DraftHost } from '@/components/DraftStack/DraftHost'
+import { DraftStackProvider } from '@/components/DraftStack/DraftStackProvider'
+import { DraftTray } from '@/components/DraftStack/DraftTray'
+import { useOpenDraft } from '@/components/DraftStack/useOpenDraft'
+import { FormDialog } from '@/components/FormDialog/FormDialog'
+
+export function OrdersWorkspace() {
+  return (
+    <DraftStackProvider onEvict={(draft) => toast(`“${draft.meta?.title}” was discarded`)}>
+      <header>Orders <DraftTray variant="menu" /></header>
+      <NewOrderButton />
+      <DraftHost bar="breadcrumb" />
+    </DraftStackProvider>
+  )
+}
+
+function NewOrderButton() {
+  const openDraft = useOpenDraft()
+  return <button onClick={() => openDraft({ title: 'New order', render: (close) => <OrderForm onClose={close} /> })}>New order</button>
+}
+
+function OrderForm({ onClose }: { onClose: () => void }) {
+  return <FormDialog open onClose={onClose} title="New order" submitLabel="Create" pendingLabel="Creating…" onSubmit={onClose}>…</FormDialog>
+}
+```
+
+`FormDialog` notices it is inside a draft and renders as the draft's body instead of opening a nested dialog — the same form works with or without the provider.
+
+`RemoteCombobox` with `createLabel` and `renderCreateDialog` opens its create form as a child draft automatically, so "customer doesn't exist yet" never loses the order.
+
+## State, self-contained by construction
+
+- **Pure transitions** (`pushDraft`, `removeDraft`, `lineageOf`, …) with no React, unit-tested on their own.
+- **A store per provider**, never a module singleton: stories and tests are isolated, several workspaces can coexist, and logout is `clear()` or simply unmounting the provider.
+- **One stable `actions` object** plus narrow selector hooks (`useDraftCount`, `useActiveDraftID`), so components re-render only for what they read.
+- **The provider owns the live draft trees; the host owns only the chrome.** Unmounting or swapping the host loses nothing.
+- **A per-draft context** tells a form which draft it is in, instead of drilling ids through props. Opening a draft from inside one records the opener automatically.
+- **`setMeta` runs in a layout effect** and returns the same state when nothing changed, so titles appear without an "Untitled draft" flash and without render loops.
+
+## Optimizations
+
+- **Portals into persistent detached containers** keep both React state and DOM state, such as uncontrolled input values and scroll positions.
+- **Re-attaching a container is a DOM append, not a remount.** Switching drafts never re-runs a form's effects.
+- **Memoized entry roots:** switching drafts re-renders the two drafts whose `isActive` changed, not all of them.
+- **`hidden`** takes paused drafts out of layout, the accessibility tree, and the tab order in one attribute.
+- **Unchanged meta returns the same state object**, so a form reporting its title every render costs nothing.
+- **Store-issued ids** (`draft-1`, `draft-2`, …) work on insecure origins and are deterministic in tests; **lineage-safe eviction** never drops a nested create's parent.
+- **Caveats:** minimizing detaches containers, so iframes and media inside a draft reload; lazily loaded draft content brings its own Suspense boundary; `limit` is read once, when the provider mounts.
+
+## How dialogs are handled
+
+- **One dialog serves many drafts.** Its title, description, and width come from the active draft's meta.
+- **Outside interactions.** Radix decides "inside" by React-tree bubbling, but draft bodies portal in from the provider, outside the dialog's React tree. Each draft root marks the native `pointerdown` and `focusin` events that pass through it in a `WeakSet`; the host's `onInteractOutside` treats marked events as inside. Comboboxes and menus inside drafts therefore never dismiss the dialog.
+- **Submit isolation.** Every form stops its submit event, because React bubbles submit through portals: saving a child never submits its opener.
+- **Escape and outside clicks:**
+
+| Interaction | `dismiss="close"` (default) | `dismiss="minimize"` |
+| --- | --- | --- |
+| Escape | Discards the active draft and resumes its opener | Minimizes the stack |
+| Outside press | Minimizes the stack | Minimizes the stack |
+
+An outside press never discards: a stray click must not cost a half-typed form.
+
+- **Focus** goes to the first field when a draft opens or resumes, and back to the combobox trigger after an inline create.
+
+## Accessibility
+
+- Every draft has a title; the fallback is "Untitled draft".
+- Bars are a `nav` with a list; the active item carries `aria-current`.
+- Every icon button is labelled and has a tooltip.
+- All motion respects reduced-motion preferences.
+- Announce evictions from inside the dialog or a toast layer: while the dialog is open, the page behind it is hidden from assistive technology.
+
+## Edge cases
+
+- **A draft whose form renders nothing** (for example behind a permission gate) closes itself.
+- **Closing an opener keeps the child usable.** The child becomes a root; its create callback becomes a no-op, so nothing is selected into a closed form.
+- **Eviction** is reported through `onEvict` with the discarded draft.
+- **Logout** calls `clear()`, or unmounts the provider.
+- **Missing context in a draft** means a provider sits below `DraftStackProvider`; move it above (see Model).

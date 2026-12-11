@@ -20,7 +20,7 @@ So the product is **consistency + complete stories + accessibility** — not jus
 
 ## 2. Stack & commands
 
-Vite 7 · React 19 · TypeScript 5.9 (strict) · Storybook 10.5 (`@storybook/react-vite`) · **pnpm only** / Node 22. Tailwind v4 is the target styling convention (§5, not yet installed).
+Vite 7 · React 19 · TypeScript 5.9 (strict) · Storybook 10.5 (`@storybook/react-vite`) · Tailwind v4 · Vitest 4 (story tests in Chromium) · **pnpm only** / Node 22.
 
 | Command | Does |
 | --- | --- |
@@ -28,6 +28,9 @@ Vite 7 · React 19 · TypeScript 5.9 (strict) · Storybook 10.5 (`@storybook/rea
 | `pnpm dev` | Vite host (`App.tsx`) for quick manual checks (`:5173`). |
 | `pnpm build` | Type-check (`tsc -b`) then production build. Run before declaring done. |
 | `pnpm build-storybook` | Static catalog → `storybook-static/` (what gets deployed). |
+| `pnpm test` | Every Vitest project: unit tests plus every story as a Chromium test with the a11y gate. Run before declaring done. |
+| `pnpm test:unit` | `src/**/*.test.ts` in Node — pure logic only. |
+| `pnpm test:stories` | Every story in Chromium (`play` functions + axe). Pass a path to run one file. |
 
 ## 3. Golden rules
 
@@ -37,6 +40,7 @@ Vite 7 · React 19 · TypeScript 5.9 (strict) · Storybook 10.5 (`@storybook/rea
 - **Stay accessible.** Semantic elements, labels, visible focus (§8).
 - **Edit the primitive, don't fork it.** Extend an existing component before creating a near-duplicate.
 - **Types are strict and props are documented.** Every prop typed + JSDoc'd — that JSDoc drives Storybook controls and autodocs.
+- **Run `/impeccable critique` and `/impeccable audit` on every new composed component**; fix P0/P1 before calling it done (see Workflow/Impeccable).
 
 ## 4. The flavor — friendly / rounded
 
@@ -47,6 +51,7 @@ Design principles, in priority order:
 3. **Comfortable density** — roomy padding and spacing; let things breathe.
 4. **Subtle, friendly motion** — short, eased transitions; never flashy.
 5. **Clean, legible type** — a neutral sans; weight for hierarchy, not decoration.
+6. **Squircle corners** — `corner-shape: squircle` is global; use `corner-round` only for true circles; never polyfill (see Foundations/Shape).
 
 Copy-pasteable **token seed** (a *starting point* — the committed tokens & components are the real source of truth; reconcile with them rather than overriding blindly):
 
@@ -82,20 +87,12 @@ Tokens in `@theme` become **both** utility classes (`bg-accent-500`, `rounded-lg
 
 Style with Tailwind utilities. Define shared design decisions as `@theme` tokens so the look is portable; when a raw value shows up more than once, make it a token.
 
-> ⚠️ **Setup required — Tailwind is not installed yet.** Until someone does this, components use inline styles. First person to touch styling, wire it up:
->
-> ```bash
-> pnpm add tailwindcss @tailwindcss/vite
-> ```
-> 1. Add the plugin in `vite.config.ts`:
->    ```ts
->    import tailwindcss from '@tailwindcss/vite'
->    export default defineConfig({ plugins: [react(), tailwindcss()] })
->    ```
-> 2. Create `src/index.css` with `@import "tailwindcss";` followed by the `@theme { … }` block from §4.
-> 3. Import that CSS once in **`src/main.tsx`** (app) and once in **`.storybook/preview.tsx`** (catalog), so utilities exist in both.
->
-> Then migrate `src/components/Button/Button.tsx` off inline styles as the first worked example.
+Current setup:
+
+- **Tailwind v4** via `@tailwindcss/vite`, imported once in `src/main.tsx` and once in `.storybook/preview.tsx`.
+- **Tokens** live in [`src/index.css`](src/index.css): shadcn-style CSS variables (`--primary`, `--muted`, …) mapped into `@theme inline`, plus `success`/`success-foreground` and `warning`/`warning-foreground` for status tones. Use the semantic utilities (`bg-primary`, `text-muted-foreground`, `bg-success`), never raw colors.
+- **Squircle corners** are a global base rule (`corner-shape: squircle` on every element); `corner-round` restores a true circle (§4, Foundations/Shape).
+- **Logical utilities only** (`ms/me/ps/pe/start/end/text-start`), and forward-pointing chevrons get `rtl:rotate-180`. The Storybook toolbar has a Direction switch for checking RTL.
 
 ## 6. Golden path — adding a component
 
@@ -175,7 +172,14 @@ export const Success: Story = { args: { tone: 'success' } }
 export const Dismissible: Story = { args: { tone: 'accent', onDismiss: fn() } }
 ```
 
-Use `title: 'Components/<Name>'` (not the stock `Example/*`).
+Use `title: 'Components/<Name>'` (not the stock `Example/*`). Docs-only pages use `Foundations/*`, `Workflow/*`, or `Patterns/*`.
+
+**Conventions the composed components follow:**
+
+- **Copy comes through a `labels` prop** merged over exported English defaults (`DEFAULT_<X>_LABELS`); interpolated labels are functions.
+- **Logical utilities only**, ≥ 36 px targets (`h-9`/`size-9`, `size-8` in dense rows), `focus-visible:ring-[3px] focus-visible:ring-ring/50`, and a tooltip on every icon-only button.
+- **Motion** is 150–200 ms ease-out with a `motion-reduce:` fallback.
+- **Shared story fixtures** live in [`src/storyKit/`](src/storyKit/): synthetic order-entry data, a fake paged source, decorators (`withQueryClient`, `withOrderEntry`, `withDraftWorkspace`, `withLargeText`), and demo forms. Never use production data.
 
 ## 7. Stories are the spec
 
@@ -184,7 +188,9 @@ Because agents consume stories, a thin story leaves the component effectively **
 - **Cover every variant and state** — default, each variant, hover/disabled/loading/empty as applicable.
 - **Name stories by intent** (`Dismissible`, `Loading`) — not `Story1`.
 - **Wire `argTypes` controls** so props are explorable.
-- **Write an autodocs description** (JSDoc on the component + props; `tags: ['autodocs']`).
+- **Write an autodocs description** (JSDoc on the component + props; `tags: ['autodocs']`), including a **State** paragraph (what it owns, what the caller owns) and an **Optimization** paragraph.
+- **Prove behavior with `play` functions.** Every story runs as a Vitest browser test (`pnpm test:stories`). Take `canvas` and `userEvent` from the play context; query portaled UI (popovers, dialogs, menus) with `portal(canvasElement)` from `src/storyKit/portal.ts`, and wait for Radix exit animations (`waitForPopoverToClose`) before the story ends.
+- **The a11y gate fails the test** (`parameters.a11y.test = 'error'` globally). Opt out only with `'todo'` plus a line in §11.
 
 ## 8. Accessibility
 
@@ -197,7 +203,7 @@ Because agents consume stories, a thin story leaves the component effectively **
 
 ## 9. How this is consumed (MCP)
 
-`@storybook/addon-mcp` (in [.storybook/main.ts](.storybook/main.ts)) serves an MCP endpoint at **`http://localhost:6006/mcp`** whenever `pnpm storybook` runs. Primary tools: `list-all-documentation`, `get-documentation`, `preview-stories` (also `get-stories-by-component`, `get-documentation-for-story`, `get-changed-stories`; `run-story-tests` only appears with `@storybook/addon-vitest`, which isn't installed).
+`@storybook/addon-mcp` (in [.storybook/main.ts](.storybook/main.ts)) serves an MCP endpoint at **`http://localhost:6006/mcp`** whenever `pnpm storybook` runs. Primary tools: `list-all-documentation`, `get-documentation`, `preview-stories` (also `get-stories-by-component`, `get-documentation-for-story`, `get-changed-stories`; `run-story-tests`, available because `@storybook/addon-vitest` is installed). MDX docs pages (Foundations, Workflow, Patterns) are served over MCP too.
 
 This is *why* stories and prop docs matter: they're the payload agents read. Sanity-check the server:
 
@@ -224,6 +230,12 @@ Honest state — fix these as you go:
 
 - [ ] **Leftover `src/components/Button/Button.tsx`** — a stock primitive duplicating [`ui/button.tsx`](src/components/ui/button.tsx). Delete it, don't give it a story (base primitives aren't curated here — §1).
 - [ ] **Stock `Example/*` template** (`src/stories/`) — staged for deletion; finish removing it.
-- [ ] **More complex components wanted** — `CollapsibleSidebar` is the only composed component so far; the catalog is thin until more land.
-- [ ] **No linter or test runner** — no ESLint; `run-story-tests` needs `@storybook/addon-vitest`.
+- [ ] **No linter** — Biome is the intended toolchain; until then, match the existing style by hand.
+- [ ] **Follow-up pattern candidates** — a wizard kit, fill-upward cascading selects, a lazy paged tree board, a realtime notification bell, a generated-code preview field, drill-down links that carry filters, reading-preference controls, and a focus-page form shell.
 - [ ] **Public `/mcp` not served** — local dev only.
+- [ ] **No dark-theme story run** — the a11y gate runs in light mode only; add a second Vitest storybook project with `initialGlobals: { theme: 'dark' }` (Storybook's documented pattern) so dark contrast can't regress.
+- [ ] **Layers draft bar slivers are 28 px tall** — below the 36 px target; consider a taller hit area that keeps the 1.75 rem visual.
+- [ ] **Blocked remote filter with an unknown label shows "Loading…"** — e.g. a shared link sets a city with no region; pass `initialOptions` or resolve the label so the trigger doesn't imply a pending request.
+- [ ] **Manual checks pending** — hover-only reveals (StatusChip, ViewSwitcher) and AppTopBar pointer-drag can't be exercised by synthetic events; walk every new story in RTL; wheel/touch-scroll a long paged list in `RemoteCombobox › InsideDialog` in Chrome and Safari.
+- [ ] **No `PRODUCT.md` / `DESIGN.md`** — run `/impeccable init` so critiques read this library's flavor.
+- [ ] **`NavUser` › `MenuOpen` a11y is `todo`** — with the menu open, axe flags `aria-hidden-focus` on the Radix-hidden sibling subtree. Fix it, then drop the story's `a11y: { test: 'todo' }`.

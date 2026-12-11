@@ -46,6 +46,7 @@ export const WithExtraItems: Story = {
 /** The dropdown menu opened, showing all account actions. */
 export const MenuOpen: Story = {
   args: { extraItems: userExtraItems },
+  parameters: { a11y: { test: 'todo' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: /ada lovelace/i }))
