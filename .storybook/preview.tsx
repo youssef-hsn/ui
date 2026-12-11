@@ -1,30 +1,51 @@
-import type { Preview, Decorator } from '@storybook/react-vite'
+import type { Decorator, Preview, StoryContext } from '@storybook/react-vite'
+import { Direction as RadixDirection } from 'radix-ui'
 import { useEffect, useLayoutEffect } from 'react'
 
 import '../src/index.css'
 
-/** Toggles a `.dark` class on the document root so the light/dark tokens show. */
+type Theme = 'light' | 'dark'
+type Direction = 'ltr' | 'rtl'
+
+/** Docs pages render many stories at once, so the page follows the toolbar, not a story's pinned globals. */
+const pageGlobalsOf = (context: StoryContext) =>
+  context.viewMode === 'docs' ? context.userGlobals : context.globals
+
+/** Toggles a `.dark` class on the document root; a story pinned to another theme on a docs page gets its own scope. */
 const withTheme: Decorator = (Story, context) => {
-  const theme = context.globals.theme ?? 'light'
+  const theme: Theme = context.globals.theme ?? 'light'
+  const pageTheme: Theme = pageGlobalsOf(context).theme ?? 'light'
   useEffect(() => {
     const root = document.documentElement
-    root.classList.toggle('dark', theme === 'dark')
+    root.classList.toggle('dark', pageTheme === 'dark')
     return () => root.classList.remove('dark')
-  }, [theme])
-  return <Story />
+  }, [pageTheme])
+  if (theme === pageTheme) return <Story />
+  return (
+    <div className={theme === 'dark' ? 'dark rounded-lg bg-background p-4 text-foreground' : undefined}>
+      <Story />
+    </div>
+  )
 }
 
-/** Sets `dir` on the document root so logical utilities and mirrored icons can be checked. */
+/** Sets `dir` on the document root and Radix's direction context; a story pinned to another direction on a docs page gets its own scope. */
 const withDirection: Decorator = (Story, context) => {
-  const direction = context.globals.direction ?? 'ltr'
+  const direction: Direction = context.globals.direction ?? 'ltr'
+  const pageDirection: Direction = pageGlobalsOf(context).direction ?? 'ltr'
   useLayoutEffect(() => {
     const root = document.documentElement
-    root.dir = direction
+    root.dir = pageDirection
     return () => {
       root.dir = 'ltr'
     }
-  }, [direction])
-  return <Story />
+  }, [pageDirection])
+  const story = (
+    <RadixDirection.Provider dir={direction}>
+      <Story />
+    </RadixDirection.Provider>
+  )
+  if (direction === pageDirection) return story
+  return <div dir={direction}>{story}</div>
 }
 
 const preview: Preview = {
