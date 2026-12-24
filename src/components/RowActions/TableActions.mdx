@@ -1,0 +1,94 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as PickerStories from '@/components/DisplayPreferences/ActionDisplayPicker.stories'
+import * as ChipStories from '@/components/StatusChip/StatusChip.stories'
+
+import * as RowStories from './RowActions.stories'
+
+<Meta title="Patterns/Table actions" />
+
+# Table actions
+
+What people can do to a row, shown the way each person prefers. The status changes itself, and everything else sits at the end of the row.
+
+<Canvas of={PickerStories.DrivesEveryTable} />
+
+## The preference
+
+One account setting decides how action buttons look, everywhere.
+
+| `actionDisplay` | Looks like | In a row | Good for |
+| --- | --- | --- | --- |
+| `hybrid` (default) | Icon and text | Two actions, the rest in a "more" menu | Most people |
+| `icon` | Icon, with its name in a tooltip | Every action | Dense tables and frequent users |
+| `text` | Text alone | Two actions, the rest in a "more" menu | People who find symbols unclear |
+
+The order of precedence is the `display` prop, then the person's preference, then `hybrid`. Use the prop only when a table truly cannot follow the preference; each exception weakens the setting.
+
+**Describe an action once.** Always give both an `icon` and a `label`. The label becomes the button text, the tooltip, the accessible name, or the menu item, depending on the mode.
+
+## Wiring
+
+```tsx
+import { DisplayPreferencesProvider } from '@/components/DisplayPreferences/DisplayPreferencesProvider'
+import { RowActions } from '@/components/RowActions/RowActions'
+
+<DisplayPreferencesProvider>
+  <App />
+</DisplayPreferencesProvider>
+
+<RowActions
+  label={`Actions for ${customer.name}`}
+  actions={[
+    { id: 'orders', label: 'View orders', icon: Truck, link: <Link to="/orders" /> },
+    { id: 'edit', label: 'Edit', icon: Pencil, onSelect: () => edit(customer) },
+    ...(canDelete ? [{ id: 'delete', label: 'Delete', icon: Trash2, tone: 'danger', startsGroup: true, onSelect: () => confirmDelete(customer) } as const] : []),
+  ]}
+/>
+```
+
+By default the choice is saved in this browser. To make it follow the person across devices, keep it on the account:
+
+```tsx
+<DisplayPreferencesProvider value={account.displayPreferences} onChange={saveDisplayPreferences}>
+```
+
+The settings screen reads and changes it with `useDisplayPreferences()` and `ActionDisplayPicker`. The change applies at once, with no save button.
+
+**Adding another preference:** add its key, options, and default in `displayPreferences.ts`, check it in `parseDisplayPreferences`, and give it a small hook like `useActionDisplay`.
+
+## Rules for a row
+
+- **Most used first.** The first two are the ones that stay visible.
+- **Destructive last**, behind a divider. It is quiet at rest and turns red on hover, focus, and in the menu, so a long table is not a wall of red. It should still ask for confirmation.
+- **Not permitted: leave it out.** Someone without the permission should not see the action. An empty list renders nothing.
+- **Not possible right now: keep it and say why** with `disabledReason`, such as "Shipped orders cannot be edited". It stays focusable, so the reason reaches keyboard and screen reader users.
+- **Navigation is a link**, so it opens in a new tab like any other.
+- **The menu always shows icons and text**, in every mode.
+- **Touch screens have no hover**, so icon names do not appear there. On tables used mainly on phones, set `display="hybrid"`. The reason on an unavailable action does appear, on tap.
+
+<Canvas of={RowStories.Unavailable} />
+
+## The status is its own button
+
+When the most common change is the status, do not add a button for it. Make the chip pressable.
+
+<Canvas of={ChipStories.ActivateDeactivate} />
+
+| The change | Set |
+| --- | --- |
+| Flips between two states | `actionLabel` with the verb, `actionTone` with the resulting status |
+| Needs a choice or a note | `opensDialog`, which adds "…" |
+| Is not allowed now | `disabled`, with a `hint` that says why |
+| Never happens from here | Leave out `onAction`, and it is a plain pill |
+| Filters the list instead | `isPressed` |
+
+- At rest the chip reads as a status. On hover or focus it becomes the action, in place, at the same width.
+- **The hover color previews the result.** Active is green; hovering shows a grey "Deactivate".
+- Screen readers hear both: "Active, Deactivate".
+- **After a press, it shows the new status** and only offers the way back once the pointer or focus has left. Swapping at once would make a customer you just deactivated read "Activate" in green.
+- On touch screens a small pencil marks the chip as pressable.
+- Do not repeat the same change in the row's actions.
+
+<Canvas of={ChipStories.OpensDialog} />
+<Canvas of={ChipStories.Filters} />

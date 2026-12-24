@@ -1,0 +1,205 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Patterns/Control center" />
+
+# Control center
+
+A home page organized around what people need to **do** today, instead of the records the system stores.
+
+Most internal systems grow one page per table: orders, products, stock, prices. A single real-world job then takes several of those pages, in an order the operator has to remember. A control center gives each everyday job one obvious starting point, and the system takes care of the order.
+
+## When to use
+
+- **Use it** when a routine job crosses several pages, when steps get skipped or done in the wrong order, or when some staff need only a handful of actions and find the full system confusing.
+- **Don't use it** when each job already happens on one page. Fix that page instead.
+- **Not a dashboard.** A dashboard answers "how are we doing?" with charts and totals. A control center answers "what do I do now?". Give them separate pages.
+- **Not a launcher.** Tiles that repeat the sidebar add a click and simplify nothing. Every shortcut must shorten a job.
+
+## Anatomy
+
+```
+┌────────────────┬────────────────┬────────────────┐
+│ Receive        │ Count stock    │ Change prices  │   Shortcuts
+│ delivery (main)│                │                │
+├────────────────┴───────┬────────┴────────────────┤
+│ Needs attention (2)    │ Cash drawer             │
+│ ! Oak tray: no price   │ expected / counted      │   Notes (start)
+│   [Set price]          ├─────────────────────────┤   Panels (end)
+│ ○ South yard not       │ Prices                  │
+│   counted [Count]      │ Oak tray  12.00  [Edit] │
+└────────────────────────┴─────────────────────────┘
+```
+
+| Part | What it is | Rule |
+| --- | --- | --- |
+| Shortcuts | Large links to the most frequent jobs, each with an icon, a title, and a one-line hint | About four at most. One is primary; the rest are outlined. |
+| Notes | Problems and pending work the system noticed, each with the button that resolves it | Derived from data, never written by hand. The panel disappears when there is nothing to do. |
+| Panels | Small jobs finished without leaving the page | Only short, bounded content. |
+| Focus pages | Full-screen pages, outside the app shell, that the shortcuts open | One job, one main button, then back to the control center. |
+
+On a phone everything stacks in that order: shortcuts, notes, panels. Without notes, the panels take the full width.
+
+The ordinary pages stay. The control center is for doing the job; the orders, stock, and price pages are for looking things up, reviewing history, and correcting mistakes.
+
+## Simplifying an action
+
+Take "receive a delivery". On record-based pages it means: open the order and mark it received, open stock and update each product, then open prices and change any that moved. Three pages, and nothing stops someone from skipping the second.
+
+With a control center it is one shortcut: choose the order, type what arrived, check the summary, save.
+
+To do the same with another action:
+
+1. **Name the job in the operator's words.** "Receive a delivery", not "Update stock levels".
+2. **List every page and step it takes today**, including the ones people forget.
+3. **Remove what the system already knows.** Prefill the date, the expected quantities, and the previous values. Ask only for what a person must supply.
+4. **Move the order into the page.** If prices may change only after stock is counted, require the count there instead of explaining the rule in training.
+5. **Pick the smallest form that fits**, from the table below.
+6. **Show the result before saving**: totals, differences, and what will change.
+7. **Add a note for when the job is forgotten**, with a button that opens it at the right place.
+
+| The job is… | Use |
+| --- | --- |
+| A response to something the system noticed | A note with an action |
+| One or two fields | A dialog opened from a panel or note ([FormDialog](?path=/docs/components-formdialog--docs)) |
+| Short, frequent, and worth seeing all day | A panel |
+| Several steps, a list to work through, or a required order | A shortcut to a focus page |
+| Dependent on another record that may not exist yet | [Interdependent dialogs](?path=/docs/patterns-interdependent-dialogs--docs) |
+
+**Expect to move things.** A panel that grows into a long list pushes everything else off the screen. Move it to a focus page and leave a shortcut in its place.
+
+## Notes
+
+- **Compute notes from current data** with one pure function. Fixing the problem removes the note, so nobody has to tick anything off, and the rules are easy to unit test.
+- **Order by severity:** blocking (work cannot continue), warning (something looks wrong), pending (today's work is unfinished), info.
+- **Say what is wrong and where.** "South yard not counted today", not "Stock incomplete".
+- **Give each note the button that resolves it.** If the reader can't fix it, say who can.
+- **Open the exact spot.** "Count" opens the stock page with `?focus=uncounted`, which focuses the first empty field once the data has loaded.
+- **Allow dismissing only for judgement calls**, such as a possible duplicate that turns out to be fine. Store that decision on the server so the note stays away for everyone.
+- **Wait for every source before deriving.** Treating data that is still loading as an empty list makes false notes flash. If a source fails, show the error; an absent panel would read as "all clear".
+
+## Focus pages
+
+- **A sticky header** with Back, the job's title, and progress such as "3 of 5 counted".
+- **A sticky footer** with the live summary and the page's single main button.
+- **Keep unfinished input** in session storage, keyed by job and business day, so a refresh or a detour loses nothing.
+- **Confirm only consequences.** Ask before changing prices or money, listing current and new values. Don't ask before routine saves.
+- **Return to the control center** when everything has saved. If anything failed, stay.
+
+### Saving several things at once
+
+One button often triggers several requests, so decide what a partial failure means:
+
+- **Independent rows** (counts for five warehouses): save each one, clear those that succeed, and keep failed rows with the server's message.
+- **Ordered steps** (counts first, then the new price): stop at the first failure, say what has already been saved, and resume from there on retry.
+- **All or nothing** (money leaving one account and entering another): use one endpoint and one transaction. The browser cannot guarantee this.
+
+Block leaving while a save is running. Before correcting a balance, fetch it again; if it moved since the person counted, show the new value instead of saving.
+
+## Roles
+
+Roles are where the pattern simplifies most. Front-line staff can have the control center as their entire app, while managers get the same page with more on it.
+
+- Filter shortcuts, notes, and panels by role, and make sure each role still has one primary shortcut.
+- Don't request data that a role may not see.
+- Hiding is not security. The API must enforce the same rules.
+
+## State ownership
+
+| State | Owner |
+| --- | --- |
+| Orders, stock, prices | The query cache, shared with the ordinary pages |
+| Notes | Nobody. They are derived on render |
+| Unfinished input | The focus page, in session storage |
+| Which dialog is open | The control center page |
+| Where to start on a focus page | The URL |
+
+After any save, invalidate the affected queries. Notes, panels, and the ordinary pages then agree without extra wiring.
+
+## Accessibility
+
+- Shortcuts are links, not buttons. They navigate, so opening in a new tab should work.
+- Each panel is a `section` labelled by its `h2`.
+- Severity is never color alone. Pair the tone with an icon and clear text.
+- Repeated actions need distinct names: "Set price for Oak tray", not five buttons called "Set price".
+- When a note disappears after its action, move focus to the next note or the panel's heading.
+
+## Code
+
+This catalog has no control center components yet. These are the two parts worth copying.
+
+Notes as data, derived by a pure function:
+
+```ts
+type Product = { id: string; name: string; price: number | null }
+type Warehouse = { id: string; name: string }
+
+export type Note =
+  | { kind: 'missingPrice'; severity: 'blocking'; product: Product }
+  | { kind: 'uncountedWarehouses'; severity: 'pending'; warehouses: Warehouse[] }
+
+const SEVERITY_RANK = { blocking: 0, warning: 1, pending: 2, info: 3 }
+
+type Sources = {
+  products: Product[]
+  warehouses: Warehouse[]
+  countedTodayIDs: ReadonlySet<string>
+}
+
+export function deriveNotes({ products, warehouses, countedTodayIDs }: Sources): Note[] {
+  const notes: Note[] = products
+    .filter((product) => product.price == null)
+    .map((product) => ({ kind: 'missingPrice', severity: 'blocking', product }))
+
+  const uncounted = warehouses.filter((warehouse) => !countedTodayIDs.has(warehouse.id))
+  if (uncounted.length > 0) {
+    notes.push({ kind: 'uncountedWarehouses', severity: 'pending', warehouses: uncounted })
+  }
+
+  return notes.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity])
+}
+```
+
+A shortcut. Swap the `a` for your router's link:
+
+```tsx
+import { ChevronRight, type LucideIcon } from 'lucide-react'
+
+import { cn } from '@/lib/utils'
+
+type ShortcutProps = {
+  href: string
+  icon: LucideIcon
+  title: string
+  hint: string
+  isPrimary?: boolean
+}
+
+export function Shortcut({ href, icon: Icon, title, hint, isPrimary = false }: ShortcutProps) {
+  return (
+    <a
+      href={href}
+      className={cn(
+        'flex min-h-16 items-center gap-4 rounded-xl p-4 transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none',
+        isPrimary
+          ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+          : 'border bg-card text-card-foreground hover:bg-accent',
+      )}
+    >
+      <Icon className="size-6 shrink-0" aria-hidden />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-lg font-semibold">{title}</span>
+        <span className={cn('text-sm', !isPrimary && 'text-muted-foreground')}>{hint}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 rtl:rotate-180" aria-hidden />
+    </a>
+  )
+}
+```
+
+## Checklist
+
+- Can a new operator find today's most important job within a few seconds?
+- Does every shortcut remove steps rather than relocate them?
+- Does every note name a problem and offer a way to resolve it?
+- Is the page calm when there is nothing to do?
+- Can the job be finished on a phone?

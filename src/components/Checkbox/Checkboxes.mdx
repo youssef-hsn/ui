@@ -1,0 +1,63 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as FieldStories from './CheckboxField.stories'
+import * as PillStories from './CheckboxPills.stories'
+import * as ToggleStories from './CheckboxToggle.stories'
+
+<Meta title="Patterns/Checkboxes" />
+
+# Checkboxes
+
+One checkbox, three settings: a form field, a set of pills, and a toolbar filter.
+
+## Which one
+
+| You need | Use | Because |
+| --- | --- | --- |
+| One yes/no answer in a form | `CheckboxField` | The label, hint, and error are wired together |
+| Any number of two to eight short options | `CheckboxPills` | Every option is visible, and the set wraps |
+| A yes/no filter beside a search | `CheckboxToggle` | It is as tall as the inputs around it |
+| Many options, or options from a server | A multi-select combobox | Search beats scanning. See Patterns/Comboboxes |
+| Exactly one option | Radios or `ViewSwitcher` | A checkbox promises "pick several" |
+| A setting that applies the moment it is pressed | A switch | A checkbox in a form waits for the form to be saved |
+
+<Canvas of={FieldStories.WithDescription} />
+<Canvas of={PillStories.Default} />
+<Canvas of={ToggleStories.InToolbar} />
+
+## How it looks
+
+- **The box** is 16 px with a 4 px corner and an edge dark enough to see. The stock input border is too faint for a control this small.
+- **Ticked** is solid blue with a white check. **Mixed** is solid blue with a dash.
+- **Pills and toggles** also tint when ticked: a blue edge and a faint blue fill. The checkbox stays inside, so color is never the only sign.
+- **Disabled** fades the box and mutes the label. **Invalid** turns the box red and adds a sentence in red.
+
+## How it behaves
+
+- **The label is the target.** Pressing anywhere on the row, pill, or box toggles it. Every target is at least 36 px tall.
+- **Space toggles**, and focus shows a 3 px blue ring. On pills and toggles, the ring goes around the whole shape.
+- **Pressing a mixed box ticks everything.** Pressing again clears it.
+- **The selection keeps option order**, not press order, so the same choices always save the same way.
+- **Saved values that are no longer offered are kept.** Editing a record never drops data the person could not see.
+- **Loading shows placeholder pills** of the same height, so the form does not jump.
+
+<Canvas of={FieldStories.SelectAll} />
+
+## Copying the style
+
+The picked look reads the checkbox's own state, from the element around it:
+
+```tsx
+<label className="… has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/10">
+  <Checkbox … />
+  Monday
+</label>
+```
+
+Do not use `has-[:checked]`. The Radix checkbox is a button, and it only adds a native input inside a `<form>`, so that version loses its color everywhere else.
+
+## Writing labels
+
+- Say what ticking it means: "Send the customer an email", not "Email".
+- Never phrase it negatively. "Hide prices" ticked is easier than "Don't show prices" unticked.
+- Write errors as the next thing to do: "Pick at least one delivery day."
