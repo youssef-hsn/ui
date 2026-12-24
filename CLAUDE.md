@@ -90,7 +90,7 @@ Style with Tailwind utilities. Define shared design decisions as `@theme` tokens
 Current setup:
 
 - **Tailwind v4** via `@tailwindcss/vite`, imported once in `src/main.tsx` and once in `.storybook/preview.tsx`.
-- **Tokens** live in [`src/index.css`](src/index.css): shadcn-style CSS variables (`--primary`, `--muted`, …) mapped into `@theme inline`, plus `success`/`success-foreground` and `warning`/`warning-foreground` for status tones. Use the semantic utilities (`bg-primary`, `text-muted-foreground`, `bg-success`), never raw colors.
+- **Tokens** live in [`src/index.css`](src/index.css): shadcn-style CSS variables (`--primary`, `--muted`, …) mapped into `@theme inline`, plus `success`/`success-foreground` and `warning`/`warning-foreground` for status tones, and `primary-deep` for blue text (`primary` is too light on `accent`). Use the semantic utilities (`bg-primary`, `text-muted-foreground`, `bg-success`), never raw colors.
 - **Squircle corners** are a global base rule (`corner-shape: squircle` on every element); `corner-round` restores a true circle (§4, Foundations/Shape).
 - **Logical utilities only** (`ms/me/ps/pe/start/end/text-start`), and forward-pointing chevrons get `rtl:rotate-180`. The Storybook toolbar has a Direction switch for checking RTL.
 
@@ -181,7 +181,7 @@ Use `title: 'Components/<Name>'` (not the stock `Example/*`). Docs-only pages us
 - **Motion** is 150–200 ms ease-out with a `motion-reduce:` fallback.
 - **Table actions go through `RowActions`**, never loose icon buttons, so they follow the account's display preference (`hybrid` by default). A status that can change is a pressable `StatusChip`. See Patterns/Table actions.
 - **Progress goes through `Steps` or `ProgressCount`** — don't hand-build "X / Y" text or step circles. See Patterns/Steps and counts.
-- **Shared story fixtures** live in [`src/storyKit/`](src/storyKit/): synthetic order-entry data, a fake paged source, decorators (`withQueryClient`, `withOrderEntry`, `withDraftWorkspace`, `withLargeText`), and demo forms. Never use production data.
+- **Shared story fixtures** live in [`src/storyKit/`](src/storyKit/): synthetic order-entry data and teammates, a fake paged source, decorators (`withQueryClient`, `withOrderEntry`, `withDraftWorkspace`, `withLargeText`), and demo forms. Never use production data.
 
 ## 7. Stories are the spec
 
@@ -237,7 +237,9 @@ Honest state — fix these as you go:
 - [ ] **No dark-theme story run** — the a11y gate runs in light mode only; add a second Vitest storybook project with `initialGlobals: { theme: 'dark' }` (Storybook's documented pattern) so dark contrast can't regress.
 - [ ] **Layers draft bar slivers are 28 px tall** — below the 36 px target; consider a taller hit area that keeps the 1.75 rem visual.
 - [ ] **Blocked remote filter with an unknown label shows "Loading…"** — e.g. a shared link sets a city with no region; pass `initialOptions` or resolve the label so the trigger doesn't imply a pending request.
-- [ ] **Manual checks pending** — hover-only reveals (StatusChip, ViewSwitcher) and AppTopBar pointer-drag can't be exercised by synthetic events; walk every new story in RTL; wheel/touch-scroll a long paged list in `RemoteCombobox › InsideDialog` in Chrome and Safari.
+- [ ] **Manual checks pending** — hover-only reveals (StatusChip, ViewSwitcher) and AppTopBar pointer-drag can't be exercised by synthetic events; walk every new story in RTL; wheel/touch-scroll a long paged list in `RemoteCombobox › InsideDialog` in Chrome and Safari; try `QuickOpen` on a real phone with the keyboard up.
 - [ ] **No `DESIGN.md`** — run `/impeccable document` so critiques read this library's flavor ([`PRODUCT.md`](PRODUCT.md) covers the product side).
 - [ ] **Focus rings are about 2:1** — `ring-ring/50` measures 2.10:1 in light and 2.07:1 in dark, below the 3:1 for non-text contrast. Raise it everywhere at once, not per component.
+- [ ] **`RemoteCombobox` loses its highlight after a search** — when the new rows arrive from the server, `cmdk` highlights none of them, so Enter does nothing until an arrow key is pressed. `aria-activedescendant` points at a missing element there and in `LocalCombobox`. `QuickOpen` keeps its own highlight and has neither problem.
+- [ ] **Highlighted rows are faint** — `bg-accent` is 1.09:1 against the panel in light and 1.38:1 in dark. `QuickOpen` adds a ↵ icon; comboboxes and menus have only the tint. Raise it everywhere at once.
 - [ ] **`NavUser` › `MenuOpen` a11y is `todo`** — with the menu open, axe flags `aria-hidden-focus` on the Radix-hidden sibling subtree. Fix it, then drop the story's `a11y: { test: 'todo' }`.

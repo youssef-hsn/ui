@@ -1,5 +1,6 @@
 import type { StorybookConfig } from '@storybook/react-vite';
 import { fileURLToPath, URL } from 'node:url';
+import remarkGfm from 'remark-gfm';
 
 const config: StorybookConfig = {
   "stories": [
@@ -9,7 +10,11 @@ const config: StorybookConfig = {
   "addons": [
     "@chromatic-com/storybook",
     "@storybook/addon-a11y",
-    "@storybook/addon-docs",
+    {
+      name: "@storybook/addon-docs",
+      // Without GFM, Markdown tables in MDX pages render as raw pipes.
+      options: { mdxPluginOptions: { mdxCompileOptions: { remarkPlugins: [remarkGfm] } } },
+    },
     "@storybook/addon-mcp",
     "@storybook/addon-vitest"
   ],

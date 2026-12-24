@@ -70,6 +70,7 @@ src/
 
 - **CollapsibleSidebar** — a full navigation shell: icon rail, resizable boundary, mobile sheet, recents, user menu.
 - **Combobox**, **LocalCombobox**, **RemoteCombobox** — one presentational combobox; accent- and script-insensitive local search; debounced, cancellable, paged server search with inline create.
+- **QuickOpen** — a dialog that finds a record by name and opens it, with a verb on each row when records differ: Start chat, Open chat, Reopen chat.
 - **FormDialog** — a create/edit dialog with a scrolling body, pinned error, and isolated submit.
 - **DraftStack** (`DraftStackProvider`, `DraftHost`, `DraftTray`) — stacked, minimizable dialogs that depend on each other, with four bar styles: numbered, tabs, breadcrumb, and layers.
 - **FilterSlab** — declarative, cascading filters in one slab.
@@ -87,6 +88,7 @@ src/
 - **Foundations/Shape** — why corners are squircles.
 - **Workflow/Impeccable** — how components here get designed.
 - **Patterns/Comboboxes** — choosing a combobox, state ownership, and optimizations.
+- **Patterns/Quick open** — when to use it, how to adapt it to other records, and what the server provides.
 - **Patterns/Checkboxes** — which checkbox to use, how it looks, and how it behaves.
 - **Patterns/Table actions** — the display preference, rules for a row, and statuses you can press.
 - **Patterns/Steps and counts** — choosing a step layout and a way to show X out of Y.
