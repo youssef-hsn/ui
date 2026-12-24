@@ -11,3 +11,10 @@ export async function waitForPopoverToClose(canvasElement: HTMLElement) {
     expect(canvasElement.ownerDocument.querySelector('[data-slot="popover-content"]')).toBeNull(),
   )
 }
+
+/** Waits until every Radix menu has unmounted, so Radix's `aria-hidden` on the page is gone. */
+export async function waitForMenuToClose(canvasElement: HTMLElement) {
+  await waitFor(() =>
+    expect(canvasElement.ownerDocument.querySelector('[data-slot="dropdown-menu-content"]')).toBeNull(),
+  )
+}

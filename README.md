@@ -57,7 +57,7 @@ pnpm build-storybook  # static catalog for deploy → storybook-static/
 src/
   components/     # composed, flavor-bearing components — the real catalog
   components/ui/  # vendored shadcn/ui primitives (substrate, not curated)
-  docs/           # Foundations and Workflow docs pages
+  docs/           # Foundations, Workflow, and standalone Patterns docs pages
   storyKit/       # synthetic fixtures, fake sources, and decorators for stories
   stories/        # stock Storybook template — being replaced
   App.tsx main.tsx  # small Vite host for local component work
@@ -73,7 +73,12 @@ src/
 - **FormDialog** — a create/edit dialog with a scrolling body, pinned error, and isolated submit.
 - **DraftStack** (`DraftStackProvider`, `DraftHost`, `DraftTray`) — stacked, minimizable dialogs that depend on each other, with four bar styles: numbered, tabs, breadcrumb, and layers.
 - **FilterSlab** — declarative, cascading filters in one slab.
-- **StatusChip** — a status that doubles as its own change action.
+- **StatusChip** — a status that doubles as its own change action, previewing the result on hover.
+- **RowActions**, **ActionDisplayPicker** — table actions shown as icons and text, icons only, or text only, following one account preference.
+- **Steps** — a multi-step flow as a line, timeline, segments, or compact, adapting to its container.
+- **ProgressCount** — X out of Y as a fraction, sentence, ring, bar, dots, or blocks.
+- **CheckboxField**, **CheckboxPills**, **CheckboxToggle** — a checkbox as a form field, a "pick any" set, and a toolbar filter.
+- **HintTooltip** — a tooltip that can change without dropping focus, and explains unavailable controls on tap.
 - **ViewSwitcher** — a segmented view toggle with labels that reveal on hover and focus.
 - **AppTopBar** — a page header with a snap-resizable description and slots for the tray and view switcher.
 
@@ -82,14 +87,17 @@ src/
 - **Foundations/Shape** — why corners are squircles.
 - **Workflow/Impeccable** — how components here get designed.
 - **Patterns/Comboboxes** — choosing a combobox, state ownership, and optimizations.
+- **Patterns/Checkboxes** — which checkbox to use, how it looks, and how it behaves.
+- **Patterns/Table actions** — the display preference, rules for a row, and statuses you can press.
+- **Patterns/Steps and counts** — choosing a step layout and a way to show X out of Y.
 - **Patterns/Interdependent dialogs** — the draft stack model, bars, and dialog handling.
+- **Patterns/Control center** — a task-first home page, and how to use one to simplify multi-page actions.
 
 ## Status / roadmap
 
 - [x] **Tailwind v4** wired, with semantic tokens and global squircle corners.
 - [x] **Story tests** — every story runs in Chromium through `@storybook/addon-vitest`, with the a11y addon as a failing gate.
 - [x] **Data-entry patterns** — comboboxes, form dialogs, the draft stack, and data-view extras.
-- [ ] **Stock `Example/*` template** stories still ship and should be removed.
 - [ ] **Leftover `src/components/Button`** should be deleted in favor of the shadcn primitive.
 - [ ] **No linter** yet (Biome planned).
 - [ ] **Public `/mcp` endpoint** not served yet — local dev only.

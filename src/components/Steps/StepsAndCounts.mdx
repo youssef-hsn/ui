@@ -1,0 +1,87 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as CountStories from '@/components/ProgressCount/ProgressCount.stories'
+
+import * as StepStories from './Steps.stories'
+
+<Meta title="Patterns/Steps and counts" />
+
+# Steps and counts
+
+Two ways to say how far along something is. `Steps` names each part. `ProgressCount` only counts them.
+
+<Canvas of={StepStories.Interactive} />
+
+## Which steps
+
+| Variant | Use it for | Avoid it when |
+| --- | --- | --- |
+| `line` (default) | Two to six short steps above a form | Labels are long, or the order does not matter |
+| `timeline` | Steps with descriptions, or fields beside each one | Space above the form is tight |
+| `segments` | A quiet bar, with the current part half full, when the form should dominate | People need step numbers to talk about |
+| `compact` | Phones, small dialogs, cards | There is room for `line` |
+
+Skip steps entirely for one short form. Splitting five fields into three pages is slower, not simpler.
+
+## How steps look
+
+- **Finished:** a solid blue circle with a white check.
+- **Current:** a blue outline, a faint blue fill, and a soft halo. Its label is dark.
+- **Upcoming:** a grey outline with a muted number and label.
+- **Needs fixing:** red with a warning sign, whatever its position.
+- **The line** fills with blue in the reading direction as the person moves on.
+
+## How steps behave
+
+- **Finished steps go back.** Upcoming steps do nothing, because the steps before them are not checked yet.
+- **Use `selectable="all"` when editing** something that already exists, where every step already has valid data.
+- **Going back never loses anything.** Keep every step mounted and hide the ones not in view. Remember the furthest step reached and set `isComplete` on everything before it, so finished steps keep their check and can be pressed to return:
+
+```tsx
+steps={steps.map((step, index) => ({ ...step, isComplete: index < furthest }))}
+```
+
+- **Next checks only the current step**, and shows its errors there. If a later save fails on an earlier step, set `hasError` on it.
+- **Finished means `current={steps.length}`**: every step gets its check.
+- **Leave `current` out for a checklist** that can be done in any order, and set `isComplete` on each step.
+
+<Canvas of={StepStories.TimelineWithFields} />
+
+## When space runs out
+
+`line` and `segments` measure their container, not the screen, so a narrow dialog on a large monitor adapts too.
+
+1. **Wide:** every label shows.
+2. **Medium:** every circle or segment stays, and only the current step keeps its label.
+3. **Narrow:** `compact` takes over. If steps can be pressed, it opens the full list. A step that needs fixing is named there, even when it is not the current one.
+
+More steps switch sooner, because they need more room. Hidden labels are still read by screen readers, and appear in a tooltip on steps that can be pressed. Long labels wrap to two lines, then shorten.
+
+<Canvas of={StepStories.MediumContainer} />
+<Canvas of={StepStories.NarrowContainer} />
+
+## Which count
+
+| Variant | Use it for |
+| --- | --- |
+| `fraction` | Table cells and tight spaces |
+| `sentence` | A line of text, or anywhere "3 / 5" could be misread |
+| `ring` | Beside a row or a title. `md` holds the numbers inside |
+| `bar` | Cards and headers with width to fill |
+| `dots` | Up to ten, countable at a glance |
+| `blocks` | The same, with a little more presence |
+
+<Canvas of={CountStories.AllVariants} />
+
+- **Always show the numbers** beside a shape, unless they are already on screen nearby.
+- **Blue while under way, green when complete.** Pass `tone` only when the color means something, such as red for late.
+- **A place is not progress.** For "page 5 of 5" or "step 5 of 5", set `isPosition`, so the last one does not look finished.
+- **Above ten, dots and blocks become a bar.** Nobody counts fourteen dots.
+- **Pick one variant per kind of thing.** If orders use a ring in the table, use a ring on the order page.
+
+## Accessibility
+
+- Steps are a labelled list. The current one has `aria-current="step"`, and "Completed" and "Needs attention" are spoken.
+- Shapes are a `progressbar` that announces "3 of 5". The text variants say the same instead of "3 slash 5".
+- "3 / 5" keeps its order in right-to-left layouts, while fills start from the right.
+- Transitions last 200 ms and stop when the person prefers reduced motion.
