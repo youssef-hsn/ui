@@ -22,7 +22,7 @@ export interface RemoteComboboxProps<T> {
   multiple?: boolean
   /** Called with the picked option, `undefined` for the "all" row, or a chip's option on remove. */
   onSelect: (option: ComboboxOption | undefined) => void
-  /** Labels for values selected before this field mounted, such as an edit form's saved value. */
+  /** Labels for values this field did not pick itself, such as an edit form's saved value or one a refresh changed. */
   initialOptions?: ComboboxOption[]
   /** Adds an "all" row that selects `undefined`. */
   allOption?: { label: string }
