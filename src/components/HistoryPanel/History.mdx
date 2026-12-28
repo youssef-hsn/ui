@@ -1,0 +1,121 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as HistoryStories from './HistoryPanel.stories'
+
+<Meta title="Patterns/History" />
+
+# History
+
+Who changed what, when, and why, at the bottom of the record it happened to.
+
+People open it with a question: "This was 20 yesterday, who changed it?" So it reads as sentences about this record, not as a system log.
+
+<Canvas of={HistoryStories.Default} />
+
+## When to use
+
+- **Use it** on records that several people change and where a wrong value costs something: prices, stock, access, money, schedules.
+- **Don't use it** for private drafts or for data nobody would ask about.
+- **Not an activity feed.** A feed tells a team what is new across records. History explains one record.
+- **Not a backup.** It says what a value was. Restoring it is an ordinary edit, which adds its own entry.
+
+## How to write an entry
+
+| Part | Example | Rule |
+| --- | --- | --- |
+| Action | **Price changed** | Name what happened in people's words. A page full of "Product updated" cannot be scanned, so be specific where you can. |
+| About | Warehouse added **North depot** | The other record or the part, as a link. |
+| When and who | 18/06/2026, 09:42 · By Nadia Rahman | "System" when no person did it. |
+| Reason | Reason: Supplier raised the price | Only when the change asked for one. |
+| Changes | Reorder point: 20 → 35 | Before and after, with the names used on the page. |
+
+- **Only what really changed.** Saving a form without touching it adds nothing.
+- **Say "Empty" for no value.** A blank next to an arrow looks broken.
+- **For a list, show what came and what went**, not both full lists.
+- **No red and green.** A change is not good or bad.
+- **Arrows are read as "changed to"** by screen readers, and flip in right-to-left.
+
+<Canvas of={HistoryStories.ListChanges} />
+
+## What belongs in a record's history
+
+**Its own fields, its links, and its parts.** This is the rule that gets missed. If a product's price tiers are edited on another page, that is still a change to the product.
+
+**A link shows on both records.** Store one event with both ids and let each page name the other side:
+
+<Canvas of={HistoryStories.LinkedFromBothSides} />
+
+To check it: for every kind of event you store, name the page that shows it. An event that no page asks for is a change nobody will ever find.
+
+## What to store
+
+Store codes and raw values. Turn them into words when showing them, so wording and language can change without touching old entries.
+
+```ts
+type StoredEvent = {
+  id: string
+  action: string                                            // 'product.priceChanged'
+  subjects: { type: string; id: string }[]                  // both sides of a link
+  actorID: string | null                                    // null when the system did it
+  reason: string | null
+  changes: Record<string, { before: unknown; after: unknown }>  // only real differences
+  requestID: string                                         // groups what one save did
+  occurredAt: string
+}
+```
+
+- **Write it in the same database transaction as the change.** Otherwise a crash leaves a change with no entry, or an entry for a change that never happened.
+- **Only ever add.** No editing and no deleting, enforced by the database and not just by the code.
+- **Keep the person's id**, and look the name up when showing it.
+- **Give every action code its words.** A test that goes through all the codes and fails on a missing text keeps it that way. An unknown code is still readable: `price_list.archived` becomes "Price list archived".
+- **Log exports and prints too**, with how many rows and which filters, but never the names or the search text.
+
+## Keep private things private
+
+- **History has the same permission as the record**, or a stricter one. Check it on the server, not only by hiding the panel.
+- **Some values should only say "Changed"**: passwords, access codes, identity numbers. Leave the value out when storing the event. `isHidden` is the second lock, not the first.
+
+<Canvas of={HistoryStories.HiddenValues} />
+
+## Wiring
+
+When a page asks for its history, the server adds the names people need to read: `actorName`, and `about` for the other record. `describeEvent` then turns each event into an entry. Each kind of page has its own vocabulary, so one event reads "Warehouse added" on the product and "Product added" on the warehouse.
+
+```tsx
+const PRODUCT_WORDS: HistoryVocabulary = {
+  actions: {
+    'product.priceChanged': 'Price changed',
+    'stock.linked': 'Warehouse added',
+  },
+  fields: {
+    price: { label: 'Unit price', format: (value) => formatMoney(Number(value)) },
+    accessCode: { label: 'Access code', isHidden: true },
+  },
+}
+
+const history = useInfiniteQuery(productHistoryOptions(productID))
+const events = history.data?.pages.flatMap((page) => page.items) ?? []
+
+<HistoryPanel
+  entries={events.map((event) => describeEvent(event, PRODUCT_WORDS))}
+  isLoading={history.isPending}
+  error={history.error == null ? undefined : getErrorMessage(history.error)}
+  onRetry={() => void history.refetch()}
+  hasMore={history.hasNextPage}
+  isLoadingMore={history.isFetchingNextPage}
+  onLoadMore={() => void history.fetchNextPage()}
+/>
+```
+
+- **Newest first, about 20 at a time.** The button loads earlier ones and keeps focus. When it goes away, focus moves to the first entry it brought.
+- **If an earlier page fails, the entries stay** and the button becomes "Try again".
+
+<Canvas of={HistoryStories.LaterPageFailed} />
+
+## Checklist
+
+- Can someone answer "who changed this and what was it before?" without asking for help?
+- Are the links and the parts in there, and is each link on both records?
+- Is every stored event shown on some page?
+- Is the event written in the same transaction as the change?
+- Are secrets left out of what is stored?

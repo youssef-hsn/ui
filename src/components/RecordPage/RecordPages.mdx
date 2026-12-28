@@ -1,0 +1,111 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as PageStories from './RecordPage.stories'
+
+<Meta title="Patterns/Record page" />
+
+# Record page
+
+One layout for every record, so people who know the product page already know the customer page.
+
+<Canvas of={PageStories.ConnectedRecords} />
+
+## When to use
+
+- **Use it** for anything with its own name and its own address: a product, a customer, an order, a warehouse.
+- **Don't use it** for a record with three fields and nothing linked to it. A row in a table and a dialog are enough.
+- **Don't use it** for a job with steps. That is a focus page; see [Control center](?path=/docs/patterns-control-center--docs).
+
+## Where things go
+
+```
+← Products
+Steel bracket
+P-0001
+┌──────────────────────────────────────────────────┐
+│ Active              Edit  Print  ⋯  [Receive]    │  the bar, always in view
+├──────────────────────────────┬───────────────────┤
+│ Warehouses 3          [+ Add]│ Product details   │
+│  North depot               ✕ │ Category          │
+│  East dock                 ✕ │ Fasteners         │
+│                              │ Unit              │
+│ Suppliers 2           [+ Add]│ Piece             │
+├──────────────────────────────┴───────────────────┤
+│ History                                          │
+└──────────────────────────────────────────────────┘
+```
+
+| Place | What goes there | Rule |
+| --- | --- | --- |
+| Header | A link to the list, the name, the code | The full name, wrapped if long. It scrolls away. |
+| Bar | The status and every action | Always in view. One filled button at most: the thing people come here to do. |
+| Notice | One message about the whole record, such as "This product is archived" | Only when it changes what people can do. |
+| Wide column | [Linked records](?path=/docs/patterns-linked-records--docs) and other lists | What people work on. |
+| Facts column | Short values that describe the record | Read, not worked on. Missing values say "Not set". |
+| Footer | [History](?path=/docs/patterns-history--docs) | Always last, full width. |
+
+**No tabs by default.** Tabs hide what is in them, and people have to remember which one to open. Use them only when a section is a page of its own in size.
+
+**The same record looks the same to everyone.** A person who may not edit sees the same page without the buttons.
+
+## The bar
+
+- **Once the name has scrolled away, the bar shows it**, so it is always clear which record a button acts on.
+- **Actions fold by the width of the page, not of the window.** Opened in a narrow pane or with large text, the page folds the same way as on a phone.
+
+| Page width | In the bar |
+| --- | --- |
+| 64rem and up | Status, two actions, More, the filled button |
+| 52rem | Status, one action, More, the filled button |
+| 40rem | Status, More, the filled button |
+| Below 40rem | More and the filled button, with the status on its own line below |
+
+For people who chose icons only, every action stays in the bar from 40rem up, because icons take little room.
+
+<Canvas of={PageStories.Narrow} />
+
+- **Order the actions by how often they are used**; the first ones stay visible. The rules are the ones for [table actions](?path=/docs/patterns-table-actions--docs), and the same display preference applies.
+- **Whatever takes focus is scrolled clear of the bar**, so moving through the page by keyboard never hides the current link behind it.
+- **On short windows and in print nothing sticks.**
+
+## Wiring
+
+```tsx
+<RecordPage
+  title={product.name}
+  detail={<span className="font-mono">{product.sku}</span>}
+  back={<Link to="/products">Products</Link>}
+  status={<StatusChip label="Active" tone="success" />}
+  primary={canReceive ? { id: 'receive', label: 'Receive stock', icon: PackagePlus, onSelect: openReceive } : undefined}
+  actions={[
+    { id: 'edit', label: 'Edit', icon: Pencil, onSelect: openEdit },
+    { id: 'archive', label: 'Archive', icon: Archive, tone: 'danger', startsGroup: true, onSelect: confirmArchive },
+  ]}
+  asideLabel="Product details"
+  aside={<RecordFacts facts={[{ label: 'Category', value: product.category }, { label: 'Barcode', value: product.barcode }]} />}
+  footer={<HistoryPanel entries={entries} />}
+>
+  <LinkedRecords title="Warehouses" records={warehouses} />
+  <LinkedRecords title="Suppliers" records={suppliers} />
+</RecordPage>
+```
+
+It has to fit the app around it. Three cases:
+
+| The app | Set |
+| --- | --- |
+| The window scrolls and nothing sits above the page | Nothing |
+| The window scrolls under a fixed app bar | `--record-bar-top` to that bar's height |
+| The content area scrolls, and the app bar stays outside it | `--record-view-height` to that area's height |
+
+When an app bar already holds the page's `h1`, pass `headingLevel={2}` here and `headingLevel={3}` to the sections.
+
+<Canvas of={PageStories.InAScrollingShell} />
+
+## Checklist
+
+- Is there one filled button, and is it the reason people open this page?
+- Is everything linked to this record on it, with links that lead there?
+- Do missing facts say "Not set" instead of leaving a gap?
+- Does it still work at 320px wide and with text at 200%?
+- Is the history at the bottom?

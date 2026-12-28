@@ -1,0 +1,125 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as PageStories from '../RecordPage/RecordPage.stories'
+
+import * as LinkStories from './LinkedRecords.stories'
+
+<Meta title="Patterns/Linked records" />
+
+# Linked records
+
+When two records are linked, show the link on both of them, and let people add or remove it from either one.
+
+A product is stocked in warehouses. Someone looking at the product asks "where is it?". Someone looking at the warehouse asks "what is in here?". It is one link, but if it only appears on the product, the second person has to open products one by one to find out.
+
+<Canvas of={PageStories.ConnectedRecords} />
+
+Add a warehouse, follow its name, and the product is already in its list. The history on both pages shows it too.
+
+## When to use
+
+- **Use it** when records of two kinds point at each other and people arrive from either side: products and warehouses, people and teams, customers and contracts.
+- **Don't use it** for a value that only describes the record, such as a category or a unit. That is a field.
+- **Don't use it** for parts that belong to one record and have no page of their own, such as the lines of an order. List them on that record.
+- **Past about 20 links, use a table.** It needs search, sorting, and pages. Keep a short summary on the record with a link to the table, already filtered to this record.
+
+## One link, two views
+
+- **Store the link once.** Both pages read and change the same row. Two copies, one per record, will disagree sooner or later.
+- **Use the same section on both pages.** Only the title, the source, and the direction change.
+- **Refresh both sides after a change.** If the other page is cached, it still shows the old list when someone follows the link.
+- **Every name is a link to that record**, so people can keep walking from one to the next. A person who may not open it sees plain text.
+- **Write one history event that both records show.** See [History](?path=/docs/patterns-history--docs).
+
+```tsx
+const refreshLink = ({ productID, warehouseID }: StockLink) =>
+  Promise.all([
+    qc.invalidateQueries({ queryKey: ['products', productID] }),
+    qc.invalidateQueries({ queryKey: ['warehouses', warehouseID] }),
+  ])
+```
+
+## Adding
+
+<Canvas of={LinkStories.AddThenUndo} />
+
+- **Add from the section itself.** The button opens a searchable list. No form, no page, no save button.
+- **Records already linked stay in the list, marked "Added"**, and cannot be picked. Hiding them makes people wonder whether the record exists at all.
+- **A missing record can be created from the same list**, and is linked as soon as it exists.
+- **Undo instead of a question.** Adding is easy to take back, so it happens at once and offers Undo. The offer stays until the next change; it never disappears on a timer.
+- **Offer Undo only for what this person did.** If someone else had already linked it, say so and leave Undo out. Otherwise undoing would remove their work.
+- **The new row is tinted for a moment**, because it may not land where people are looking.
+
+<Canvas of={LinkStories.CreateMissing} />
+
+## Removing
+
+<Canvas of={LinkStories.RemoveAsksFirst} />
+
+- **Ask first.** Other things may depend on the link, and the question is where to say what will and will not happen: "The warehouse and the product are not deleted."
+- **When it is refused, show what is in the way**, with links. "2 open transfers still use this" plus the two transfers is something people can act on. "Cannot remove" is not.
+- **After removing, focus goes to the section's heading.** The row that had it is gone.
+
+<Canvas of={LinkStories.RemovalRefused} />
+
+For this, the server's refusal has to carry the blocking records along with the message. `getBlockers` reads them from the error:
+
+```json
+{
+  "message": "2 open transfers still move this product through North depot.",
+  "blockers": [{ "id": "TR-1007", "label": "Transfer TR-1007" }]
+}
+```
+
+## Wiring
+
+```tsx
+<LinkedRecords
+  title="Warehouses"
+  records={warehouses.map((warehouse) => ({
+    id: warehouse.id,
+    name: warehouse.name,
+    code: warehouse.code,
+    link: canOpenWarehouses ? <Link to={`/warehouses/${warehouse.id}`} /> : undefined,
+  }))}
+  add={
+    canEdit
+      ? {
+          label: 'Add warehouse',
+          source: warehouseSource,
+          onAdd: async (option) => {
+            const { alreadyLinked } = await linkStock({ productID, warehouseID: option.value })
+            await refreshLink({ productID, warehouseID: option.value })
+            return alreadyLinked ? 'alreadyLinked' : 'added'
+          },
+        }
+      : undefined
+  }
+  onRemove={
+    canEdit
+      ? async (warehouse) => {
+          await unlinkStock({ productID, warehouseID: warehouse.id })
+          await refreshLink({ productID, warehouseID: warehouse.id })
+        }
+      : undefined
+  }
+  removalNote={() => 'The warehouse and the product are not deleted.'}
+  getBlockers={(error) => (error instanceof ApiError ? error.blockers : undefined)}
+/>
+```
+
+Permissions are what you leave out: no `add`, no Add button; no `onRemove`, no ✕ and no Undo; no `link`, plain names.
+
+| State | Owner |
+| --- | --- |
+| The linked records | You. Refresh them before `onAdd` or `onRemove` resolves. |
+| The add in flight, the result line, the tinted row, the open dialog | The section |
+| Search and pages of the Add list | The [combobox](?path=/docs/patterns-comboboxes--docs) |
+
+## Checklist
+
+- Is the link on both records, and can it be changed from both?
+- Is it stored once, and are both pages refreshed?
+- Do already linked records say so in the Add list?
+- Does a refusal name the records in the way, with links?
+- Does the change show in both histories?
