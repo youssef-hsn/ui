@@ -13,9 +13,12 @@ function LargeText({ children }: { children: ReactNode }) {
   return children
 }
 
-/** Renders the story with the root font size at 150%, restored on unmount. */
-export const withLargeText: Decorator = (Story) => (
-  <LargeText>
-    <Story />
-  </LargeText>
-)
+/** Renders the story with the root font size at 150%, restored on unmount. Docs pages share one root, so there it stays at 100%. */
+export const withLargeText: Decorator = (Story, { viewMode }) => {
+  if (viewMode === 'docs') return <Story />
+  return (
+    <LargeText>
+      <Story />
+    </LargeText>
+  )
+}

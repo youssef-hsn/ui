@@ -38,7 +38,7 @@ The catalog curates how pieces are composed into a finished experience, not the 
 - **A component without a story does not exist** to the catalog or to MCP. Every variant and state needs one, and behavior is proven by `play` functions that run as browser tests.
 - **All copy is replaceable.** Components take a `labels` prop over English defaults.
 - **Synthetic data only.** No production data, and no reference to the private projects a pattern may have come from.
-- **Terminology:** a *draft* is a minimizable dialog that keeps its state; the *tray* is where minimized drafts wait; a *source* is what feeds a remote combobox; a *blocked* field is waiting on another field's value.
+- **Terminology:** a *draft* is a minimizable dialog that keeps its state; the *tray* is where minimized drafts wait; a *source* is what feeds a remote combobox or a quick open dialog; a *blocked* field is waiting on another field's value.
 
 **Not available yet:** a public `/mcp` endpoint, and automated story runs in dark mode.
 
@@ -46,7 +46,7 @@ The catalog curates how pieces are composed into a finished experience, not the 
 
 - **Components and stories:** `src/components/`, with the current list under "Catalog" in `README.md`.
 - **Pattern rationale:** `src/components/Combobox/Comboboxes.mdx`, `src/components/DraftStack/Drafts.mdx`, and `src/docs/`.
-- **Synthetic fixtures:** `src/storyKit/` (customers, cities, regions, products, warehouses).
+- **Synthetic fixtures:** `src/storyKit/` (customers, cities, regions, products, warehouses, teammates).
 
 There are no testimonials, adoption figures, usability studies, or named customers. Do not invent any.
 

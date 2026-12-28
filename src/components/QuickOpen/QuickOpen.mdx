@@ -1,0 +1,190 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as QuickOpenStories from './QuickOpen.stories'
+
+<Meta title="Patterns/Quick open" />
+
+# Quick open
+
+One dialog to find a record by name and open it. A button opens the dialog with the cursor already in the search. Type a few letters, press Enter, and the record opens.
+
+<Canvas of={QuickOpenStories.Default} />
+
+It replaces two kinds of detour: going through a section and a list to reach a record whose name you know, and checking first whether something already exists. Someone who wants to message a colleague should not have to know if a chat is already there. The row says what will happen (Start chat, Open chat, Reopen chat), and one press does it.
+
+## When to use it
+
+| People want to | Use |
+| --- | --- |
+| Go to a record they can name | `QuickOpen` |
+| Fill a form field with a record | `RemoteCombobox`, or `LocalCombobox` for a short fixed list ([Comboboxes](?path=/docs/patterns-comboboxes--docs)) |
+| Pick several records | A combobox with `multiple` |
+| Browse, compare, or filter records | A list page |
+| Run commands, such as "Export" or "Switch theme" | A command palette |
+| Choose between a few fixed places | A menu |
+
+Put the button where people look for it: in the header of the chats page or the customers page, or in the app's top bar. A menu item works too. For a keyboard shortcut, set the same `open` state from your own key handler; the dialog has none built in.
+
+## Adapting it
+
+`toItem` turns a record into a row. Everything else stays the same.
+
+| Opens | `label` | `description` | `icon` | `actionLabel` |
+| --- | --- | --- | --- | --- |
+| People | Name | Only what changes the decision, such as "You archived your earlier chat" | Photo or initials | Start chat, Open chat, Reopen chat |
+| Customers | Name | Code or city | One icon | None, they all open the same way |
+| Projects | Name | Client | Icon or color | Open, or Join for a project the person is not in yet |
+| Documents | Title | Folder | File type | Open, or Restore for one in the bin |
+| Several kinds at once | Name | The kind, such as Warehouse | One icon per kind | None |
+
+- **The name is what people type.** It is shown in full and wraps when it is long.
+- **Add a description only when it helps to choose**: to tell two similar names apart, or to warn that this record is different.
+- **Add verbs only when they differ.** If every row would say Open, leave them out.
+- **Several kinds stay in one ranked list**, without group headings, so the best match is always first and Enter always opens it. IDs must be unique across the whole list, so prefix them if two kinds can share one.
+
+<Canvas of={QuickOpenStories.SeveralKinds} />
+
+## What the server provides
+
+The dialog is only as good as the five rows it gets. It lists the first five `items` in the order they arrive.
+
+- **For an empty search, the most likely records first**: the latest ones, or the ones this person opens most.
+- **What each record's state is**, so the row can name the verb without a second request.
+- **One request that opens or creates**, safe to repeat. Two tabs, or a retry after a lost answer, must end at the same record.
+- **Refusals written for people**: "Tomasz Nowak is on leave until 04/01/2027 and cannot get new messages." The dialog shows the message as it is.
+- **Only records this person may open.** If one has to be listed anyway, say why it is unavailable in its description.
+
+Give the opening request a time limit in your API client, about ten seconds, and turn a timeout into a sentence too.
+
+## How it behaves
+
+| Moment | What happens |
+| --- | --- |
+| It opens | The cursor is in the search, five records are listed, and the first is highlighted. |
+| Typing | One request after a 200 ms pause. The old rows stay, but cannot be chosen until the new ones arrive. The highlight returns to the first row. |
+| Enter | Opens the highlighted row. It is ignored while rows are out of date, while an input method is composing a word, and while the key is held down. |
+| Up and Down | Move the highlight and wrap at both ends. The cursor stays in the search. |
+| Pointing at a row | Highlights it, so the pointer and the keyboard always agree. |
+| `onSelect` returns nothing | The dialog closes at once. |
+| `onSelect` returns a promise | The row shows a spinner and nothing else can be chosen. The dialog closes when the promise resolves. |
+| The promise rejects | The message appears inside that row, and the dialog stays open. |
+| The promise never settles | After three seconds the dialog can be closed again. |
+| Escape, or a press outside | Closes it. The next opening starts with an empty search. |
+| It has closed | Focus goes back to the button, unless what opened has taken it. |
+
+<Canvas of={QuickOpenStories.Refused} />
+
+## Decisions worth keeping
+
+- **Never open the wrong record.** Fast typists press Enter before the results are in. Rows from an earlier search are visible but inert, so an early Enter does nothing instead of opening the old first row.
+- **A refusal never moves the rows above it.** In a banner over the list, it would push every row down, and a second press would land on someone else. If the record is gone from the list by then, the message does stand above the rows.
+- **Escape is locked only while a record is opening**, so nothing opens after someone thought they had cancelled. The lock ends after three seconds, so a request that hangs traps nobody.
+- **Five rows, no paging.** Typing one more letter is faster than scrolling. If people scroll for a record, they need a list page.
+- **One height in every state**: loading, five rows, one row, none. The dialog sits near the top of the screen, which leaves room for a phone's keyboard.
+- **It closes at once**, without a closing animation, so what opened can take focus straight away.
+- **Do not build it on `cmdk` (shadcn's `Command`).** `cmdk` keeps its own highlight and can lose it when new rows arrive from a server, and then Enter does nothing. This dialog falls back to the first row whenever the highlighted one is gone.
+
+## Look
+
+| Part | Style |
+| --- | --- |
+| Dialog | `rounded-xl`, at most `max-w-xl`, 16% from the top. On phones, 1rem from the top and the sides. The title is read out but not shown. |
+| Search | 64 px tall, `text-lg`, a search icon at the start, a spinner at the end, and one border under it. |
+| Row | At least 56 px tall, `rounded-md`. Name in `text-base font-medium`, description in `text-sm text-muted-foreground`. |
+| Picture | 40 px, in `bg-accent`, or `bg-background` on the highlighted row so it stays visible. Initials in `text-primary-deep font-semibold`. |
+| Verb | `text-base font-medium text-primary-deep` at the end of the row. It moves under the name when there is no room beside it. |
+| Highlighted row | `bg-accent`, plus a ↵ icon at the end, because the tint alone is faint. Touch screens leave the icon out. |
+| Refusal | A `text-destructive` icon and the message in `text-sm`, on a line of its own inside the row. |
+
+`primary-deep` is a deeper version of the accent for text. The usual `primary` is too light on a highlighted row (4.45:1 in light mode, 2.45:1 in dark). If a project does not have the token, add it:
+
+```css
+:root { --primary-deep: oklch(0.45 0.16 260); }
+.dark { --primary-deep: oklch(0.80 0.09 258); }
+@theme inline { --color-primary-deep: var(--primary-deep); }
+```
+
+## State ownership
+
+| State | Owner |
+| --- | --- |
+| Whether it is open | The caller. |
+| Search text, highlight, refusal | The dialog. They are gone once it closes. |
+| Results | TanStack Query, keyed by the source's `queryKey` and the search text. |
+| What opening means | The caller's `onSelect`. |
+
+Invalidate the source's `queryKey` when a choice changes a record. After a first message, the row should say Open chat the next time.
+
+## Accessibility
+
+- The search is a `combobox` and the rows are the options of a `listbox`. Focus stays in the search while `aria-activedescendant` names the highlighted row. The only other stop is the Try again button after a failed search.
+- "Loading…", "Opening Nadia Rahman…", and "No results for …" are announced politely. Refusals and failed searches are announced at once.
+- Touch screens have no Escape key, so they show a close button. Elsewhere it is there for screen readers only.
+- With large text or on small screens, names and verbs wrap, the list scrolls, and the highlighted row scrolls into view.
+- The opening animation is skipped when the person prefers reduced motion.
+
+## Code
+
+`api` stands for the project's API client. It should throw an `Error` whose message people can read.
+
+```tsx
+import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+
+import { QuickOpen } from '@/components/QuickOpen/QuickOpen'
+import type { QuickOpenSource } from '@/components/QuickOpen/quickOpenTypes'
+import { Button } from '@/components/ui/button'
+
+type Teammate = { id: string; name: string; photoURL: string; chat: 'none' | 'open' | 'archived' }
+
+const CHAT_ACTIONS = { none: 'Start chat', open: 'Open chat', archived: 'Reopen chat' }
+
+const teammateSource: QuickOpenSource<Teammate> = {
+  queryKey: ['teammates'],
+  fetchPage: ({ searchTerm, pageSize, signal }) =>
+    api.get<{ items: Teammate[] }>('/teammates', { params: { search: searchTerm, limit: pageSize }, signal }),
+  toItem: ({ id, name, photoURL, chat }) => ({
+    id,
+    label: name,
+    description: chat === 'archived' ? 'You archived your earlier chat' : undefined,
+    icon: <img src={photoURL} alt="" />,
+    actionLabel: CHAT_ACTIONS[chat],
+  }),
+}
+
+export function MessageSomeone() {
+  const [isOpen, setIsOpen] = useState(false)
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
+  const openChat = async (teammate: Teammate) => {
+    const chat = await api.post<{ id: string }>('/chats/open', { teammateID: teammate.id })
+    void queryClient.invalidateQueries({ queryKey: teammateSource.queryKey })
+    navigate(`/chats/${chat.id}`)
+  }
+
+  return (
+    <>
+      <Button onClick={() => setIsOpen(true)}>Message someone</Button>
+      <QuickOpen
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        title="Message a teammate"
+        placeholder="Search teammates"
+        source={teammateSource}
+        onSelect={openChat}
+      />
+    </>
+  )
+}
+```
+
+A project that already has a source for a `RemoteCombobox` reuses it and adds only the row:
+
+```tsx
+const quickCustomerSource: QuickOpenSource<Customer> = {
+  ...customerSource,
+  toItem: ({ id, name, code }) => ({ id, label: name, description: code, icon: <Building2 /> }),
+}
+```
