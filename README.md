@@ -76,6 +76,10 @@ src/
 - **FilterSlab** — declarative, cascading filters in one slab.
 - **StatusChip** — a status that doubles as its own change action, previewing the result on hover.
 - **RowActions**, **ActionDisplayPicker** — table actions shown as icons and text, icons only, or text only, following one account preference.
+- **EditableCell** — a table value you change where you read it, with the reason on the cell when a save fails.
+- **LinkedRecords** — the records linked to this one, added and removed in place, with Undo and a refusal that names what is in the way. Goes on both records.
+- **HistoryPanel** — who changed what, when, and why, in words, with a helper that turns stored events into sentences.
+- **RecordPage**, **RecordFacts**, **SectionHeading** — one layout for every record: a bar that stays in view, lists, facts, and history.
 - **Steps** — a multi-step flow as a line, timeline, segments, or compact, adapting to its container.
 - **ProgressCount** — X out of Y as a fraction, sentence, ring, bar, dots, or blocks.
 - **CheckboxField**, **CheckboxPills**, **CheckboxToggle** — a checkbox as a form field, a "pick any" set, and a toolbar filter.
@@ -90,7 +94,10 @@ src/
 - **Patterns/Comboboxes** — choosing a combobox, state ownership, and optimizations.
 - **Patterns/Quick open** — when to use it, how to adapt it to other records, and what the server provides.
 - **Patterns/Checkboxes** — which checkbox to use, how it looks, and how it behaves.
-- **Patterns/Table actions** — the display preference, rules for a row, and statuses you can press.
+- **Patterns/Linked records** — why a link belongs on both records, and how to add and remove one.
+- **Patterns/Record page** — where everything about a record goes, and how the bar folds.
+- **Patterns/History** — what to record, how to write it, and what to keep private.
+- **Patterns/Table actions** — finishing small changes in the table: values, statuses, the next step, and the display preference.
 - **Patterns/Steps and counts** — choosing a step layout and a way to show X out of Y.
 - **Patterns/Interdependent dialogs** — the draft stack model, bars, and dialog handling.
 - **Patterns/Control center** — a task-first home page, and how to use one to simplify multi-page actions.

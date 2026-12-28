@@ -180,8 +180,11 @@ Use `title: 'Components/<Name>'` (not the stock `Example/*`). Docs-only pages us
 - **Logical utilities only**, ≥ 36 px targets (`h-9`/`size-9`, `size-8` in dense rows), `focus-visible:ring-[3px] focus-visible:ring-ring/50`, and a tooltip on every icon-only button.
 - **Motion** is 150–200 ms ease-out with a `motion-reduce:` fallback.
 - **Table actions go through `RowActions`**, never loose icon buttons, so they follow the account's display preference (`hybrid` by default). A status that can change is a pressable `StatusChip`. See Patterns/Table actions.
+- **A link between two records shows on both**, through `LinkedRecords`, stored once and refreshed on both pages. See Patterns/Linked records.
+- **A record's page is a `RecordPage`**: actions in the bar, lists in the wide column, facts beside them, `HistoryPanel` last. See Patterns/Record page and Patterns/History.
+- **A record's name that links to it is `text-primary-deep`**, underlined only inside running text.
 - **Progress goes through `Steps` or `ProgressCount`** — don't hand-build "X / Y" text or step circles. See Patterns/Steps and counts.
-- **Shared story fixtures** live in [`src/storyKit/`](src/storyKit/): synthetic order-entry data and teammates, a fake paged source, decorators (`withQueryClient`, `withOrderEntry`, `withDraftWorkspace`, `withLargeText`), and demo forms. Never use production data.
+- **Shared story fixtures** live in [`src/storyKit/`](src/storyKit/): synthetic order-entry data and teammates, a fake paged source, decorators (`withQueryClient`, `withOrderEntry`, `withStockLinks`, `withDraftWorkspace`, `withLargeText`), and demo forms. Never use production data.
 
 ## 7. Stories are the spec
 
@@ -238,6 +241,7 @@ Honest state — fix these as you go:
 - [ ] **Layers draft bar slivers are 28 px tall** — below the 36 px target; consider a taller hit area that keeps the 1.75 rem visual.
 - [ ] **Blocked remote filter with an unknown label shows "Loading…"** — e.g. a shared link sets a city with no region; pass `initialOptions` or resolve the label so the trigger doesn't imply a pending request.
 - [ ] **Manual checks pending** — hover-only reveals (StatusChip, ViewSwitcher) and AppTopBar pointer-drag can't be exercised by synthetic events; walk every new story in RTL; wheel/touch-scroll a long paged list in `RemoteCombobox › InsideDialog` in Chrome and Safari; try `QuickOpen` on a real phone with the keyboard up.
+- [ ] **Connected records, manual checks** — the result line of `LinkedRecords` and the saved line of `EditableCell` in a real screen reader; `RecordPage` printed and in a window under 32rem tall.
 - [ ] **No `DESIGN.md`** — run `/impeccable document` so critiques read this library's flavor ([`PRODUCT.md`](PRODUCT.md) covers the product side).
 - [ ] **Focus rings are about 2:1** — `ring-ring/50` measures 2.10:1 in light and 2.07:1 in dark, below the 3:1 for non-text contrast. Raise it everywhere at once, not per component.
 - [ ] **`RemoteCombobox` loses its highlight after a search** — when the new rows arrive from the server, `cmdk` highlights none of them, so Enter does nothing until an arrow key is pressed. `aria-activedescendant` points at a missing element there and in `LocalCombobox`. `QuickOpen` keeps its own highlight and has neither problem.

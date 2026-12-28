@@ -2,14 +2,14 @@ import { useCallback, useState } from 'react'
 
 import type { ComboboxOption } from './comboboxTypes'
 
-/** Snapshots picked options so their labels survive paging and searches that no longer return them. */
+const byValue = (options: ComboboxOption[], value: string) => options.find((option) => option.value === value)
+
+/** Snapshots picked options so their labels survive paging and searches that no longer return them. `initialOptions` is read on every render, so a value changed by the caller keeps its text. */
 export function useRememberedOptions(initialOptions: ComboboxOption[]) {
-  const [remembered, setRemembered] = useState(
-    () => new Map(initialOptions.map((option) => [option.value, option])),
-  )
+  const [picked, setPicked] = useState<ReadonlyMap<string, ComboboxOption>>(() => new Map())
 
   const remember = useCallback((option: ComboboxOption) => {
-    setRemembered((current) => {
+    setPicked((current) => {
       const known = current.get(option.value)
       if (known != null && known.label === option.label && known.code === option.code && known.description === option.description) {
         return current
@@ -18,11 +18,8 @@ export function useRememberedOptions(initialOptions: ComboboxOption[]) {
     })
   }, [])
 
-  const resolve = useCallback(
-    (value: string, visible: ComboboxOption[]) =>
-      remembered.get(value) ?? visible.find((option) => option.value === value),
-    [remembered],
-  )
+  const resolve = (value: string, visible: ComboboxOption[]) =>
+    byValue(initialOptions, value) ?? picked.get(value) ?? byValue(visible, value)
 
   return { remember, resolve }
 }

@@ -1,6 +1,7 @@
 import { Canvas, Meta } from '@storybook/addon-docs/blocks'
 
 import * as PickerStories from '../DisplayPreferences/ActionDisplayPicker.stories'
+import * as CellStories from '../EditableCell/EditableCell.stories'
 import * as ChipStories from '../StatusChip/StatusChip.stories'
 
 import * as RowStories from './RowActions.stories'
@@ -9,13 +10,26 @@ import * as RowStories from './RowActions.stories'
 
 # Table actions
 
-What people can do to a row, shown the way each person prefers. The status changes itself, and everything else sits at the end of the row.
+Let people finish small changes in the table itself. Opening a record, changing one value, saving, and going back to find the row again is four steps too many when there are thirty rows to get through.
 
-<Canvas of={PickerStories.DrivesEveryTable} />
+<Canvas of={CellStories.QuickActionsTable} />
+
+Each row offers four things, each in its own place:
+
+| To | Use | Where |
+| --- | --- | --- |
+| Open the record | Its name, as a link | First column |
+| Change one value | [EditableCell](?path=/docs/components-editablecell--docs) | The value itself |
+| Change the status | [StatusChip](?path=/docs/components-statuschip--docs) | The status itself |
+| Do anything else | `RowActions` | End of the row |
+
+**What belongs in the row:** changes people make often, that need one choice, and that are easy to put back. Anything that needs two fields or an explanation opens a dialog. Anything that needs the rest of the record belongs on its [page](?path=/docs/patterns-record-page--docs).
 
 ## The preference
 
 One account setting decides how action buttons look, everywhere.
+
+<Canvas of={PickerStories.DrivesEveryTable} />
 
 | `actionDisplay` | Looks like | In a row | Good for |
 | --- | --- | --- | --- |
@@ -68,6 +82,46 @@ The settings screen reads and changes it with `useDisplayPreferences()` and `Act
 - **Touch screens have no hover**, so icon names do not appear there. On tables used mainly on phones, set `display="hybrid"`. The reason on an unavailable action does appear, on tap.
 
 <Canvas of={RowStories.Unavailable} />
+
+## The next step is the visible button
+
+When rows move through stages, the action people want is almost always the next one. Put it first and set `maxInline={1}`: each row then shows one button, and it changes as the row moves on. New shows "Pick", picked shows "Pack", packed shows "Ship".
+
+<Canvas of={RowStories.NextStepVisible} />
+
+- **Name it after what it does**, not "Next".
+- **Everything else stays in the menu**, in the same order on every row, with the destructive one last.
+- **At the end of the line, keep it and say why** with `disabledReason`, or leave it out if the row is finished for good.
+- **After pressing, keep the row where it is.** If the table sorts or filters by stage, a row that jumps away takes the person's place with it. Move it on the next refresh.
+
+## A value is its own field
+
+When one column changes often, such as who is assigned or which warehouse ships it, make the value itself the control.
+
+<Canvas of={CellStories.SaveFailsInATable} />
+
+- **It saves as soon as something is picked.** The new value shows at once with a spinner, and there is no save button.
+- **If saving fails, the old value comes back** and the reason opens on the cell with "Try again". The table never shows a value that was not saved.
+- **A small chevron marks the columns that can change.** When a value cannot change right now, a lock takes its place, and the reason shows on hover, focus, or tap.
+- **Someone without permission sees plain text.** Leave out `onSave`.
+- **Pick from a list only.** Free text in a table is easy to change by accident and has nowhere to show what is wrong with it.
+- **One or two columns at most.** If every column can change, it is a spreadsheet, and people need a different tool.
+
+```tsx
+<EditableCell
+  label={`Warehouse for order ${order.number}`}
+  value={order.warehouse.id}
+  valueLabel={order.warehouse.name}
+  choices={warehouseSource}
+  disabledReason={order.isShipped ? 'Shipped orders cannot change warehouse.' : undefined}
+  onSave={async (option) => {
+    await moveOrder(order.id, option.value)
+    await qc.invalidateQueries({ queryKey: ['orders'] })
+  }}
+/>
+```
+
+`onSave` resolves after the refreshed row has arrived. Resolve sooner and the old value flashes back for a moment.
 
 ## The status is its own button
 

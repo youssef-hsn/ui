@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Archive, Copy, Pencil, Trash2, Truck } from 'lucide-react'
+import { Archive, Copy, Package, Pencil, Trash2, Truck } from 'lucide-react'
 import { useState } from 'react'
 import { expect, fn, waitFor } from 'storybook/test'
 
@@ -10,6 +10,7 @@ import type { RowAction } from './rowActionTypes'
 
 const onEdit = fn()
 const onDelete = fn()
+const onPack = fn()
 
 const ACTIONS: RowAction[] = [
   { id: 'edit', label: 'Edit', icon: Pencil, onSelect: onEdit },
@@ -79,6 +80,28 @@ export const TextOnly: Story = {
 
 /** Give a table with room to spare more inline actions. */
 export const MoreInline: Story = { args: { maxInline: 4 } }
+
+/** The next step stays in the row and everything else moves into the menu, so a table of orders reads as one obvious button per row. */
+export const NextStepVisible: Story = {
+  args: {
+    maxInline: 1,
+    label: 'Actions for order SO-1042',
+    actions: [{ id: 'pack', label: 'Pack', icon: Package, onSelect: onPack }, ...ACTIONS],
+  },
+  beforeEach: () => {
+    onPack.mockClear()
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.getAllByRole('button')).toHaveLength(2)
+    await userEvent.click(canvas.getByRole('button', { name: 'Pack' }))
+    await expect(onPack).toHaveBeenCalledOnce()
+    await userEvent.click(canvas.getByRole('button', { name: 'More actions' }))
+    await expect(await portal(canvasElement).findAllByRole('menuitem')).toHaveLength(4)
+    await userEvent.keyboard('{Escape}')
+    await waitForMenuToClose(canvasElement)
+    await expect(canvas.getByRole('button', { name: 'More actions' })).toHaveFocus()
+  },
+}
 
 /** An action that navigates is a real link, so it opens in a new tab like any other. */
 export const WithLink: Story = {
