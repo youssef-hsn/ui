@@ -12,7 +12,7 @@ import { DEFAULT_COMBOBOX_LABELS, type ComboboxLabels } from './comboboxLabels'
 import { ComboboxOptionRow } from './ComboboxOptionRow'
 import { ComboboxStatus } from './ComboboxStatus'
 import { ComboboxTrigger } from './ComboboxTrigger'
-import type { ComboboxCreateAction, ComboboxFooterAction, ComboboxOption } from './comboboxTypes'
+import type { ComboboxAppearance, ComboboxCreateAction, ComboboxFooterAction, ComboboxOption } from './comboboxTypes'
 
 const ALL_VALUE = '__combobox_all'
 
@@ -59,8 +59,14 @@ export interface ComboboxProps {
   disabled?: boolean
   /** Explains which parent field to fill first; turns `disabled` into a blocked state. */
   blockedHint?: string
-  /** Trigger text when nothing is selected. */
+  /** Trigger text when nothing is selected. With `appearance="action"`, the button's text. */
   placeholder?: string
+  /** How the trigger looks: an input-like field, a compact "Add …" button, or the value of a table cell. */
+  appearance?: ComboboxAppearance
+  /** The accessible name when there is no visible `<label>`, such as in a table cell. The current value is added to it. */
+  triggerLabel?: string
+  /** A pick is being saved: the trigger shows a spinner and ignores presses, but keeps focus. */
+  isSaving?: boolean
   /** Replaces the empty-state text. */
   emptyLabel?: string
   /** A footer button that starts creating a new option. */
@@ -101,6 +107,9 @@ export function Combobox({
   disabled = false,
   blockedHint,
   placeholder,
+  appearance = 'field',
+  triggerLabel,
+  isSaving = false,
   emptyLabel,
   createAction,
   footerAction,
@@ -118,7 +127,7 @@ export function Combobox({
   const remaining = Math.max(totalCount - options.length, 0)
 
   const handleOpenChange = (open: boolean) => {
-    if (open && disabled) return
+    if (open && (disabled || isSaving)) return
     setIsOpen(open)
     onOpenChange?.(open)
   }
@@ -152,13 +161,16 @@ export function Combobox({
       isEmpty={!hasSelection}
       isBlocked={isBlocked}
       isOpen={isOpen}
+      appearance={appearance}
+      isSaving={isSaving}
+      label={triggerLabel}
       disabled={disabled && !isBlocked}
       aria-describedby={isBlocked ? hintID : undefined}
     />
   )
 
   return (
-    <div className={cn('grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5', className)}>
+    <div className={cn('grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5', appearance === 'action' && 'w-auto', className)}>
       <Popover modal open={isOpen} onOpenChange={handleOpenChange}>
         {isBlocked ? (
           <Tooltip>
@@ -171,9 +183,14 @@ export function Combobox({
           <PopoverTrigger asChild>{trigger}</PopoverTrigger>
         )}
         <PopoverContent
-          align="start"
+          align={appearance === 'action' ? 'end' : 'start'}
           aria-label={labels.search}
-          className="w-(--radix-popover-trigger-width) overflow-hidden p-0"
+          className={cn(
+            'overflow-hidden p-0',
+            appearance === 'field'
+              ? 'w-(--radix-popover-trigger-width)'
+              : 'w-80 max-w-(--radix-popover-content-available-width)',
+          )}
         >
           <Command shouldFilter={false}>
             <div className="relative">

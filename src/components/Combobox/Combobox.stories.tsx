@@ -82,6 +82,8 @@ const meta = {
     onLoadMore: fn(),
   },
   argTypes: {
+    appearance: { control: 'select', options: ['field', 'action', 'cell'] },
+    isSaving: { control: 'boolean' },
     multiple: { control: 'boolean' },
     isLoading: { control: 'boolean' },
     isRefreshing: { control: 'boolean' },
@@ -280,6 +282,58 @@ export const InsideDialog: Story = {
     await userEvent.click(body.getByRole('option', { name: /East dock/ }))
     await expect(args.onSelect).toHaveBeenCalledWith(expect.objectContaining({ value: 'wh-east' }))
     await expect(body.getByRole('dialog')).toBeInTheDocument()
+  },
+}
+
+/** An option that cannot be picked stays in the list and says why, so nobody wonders where it went. */
+export const UnpickableOption: Story = {
+  args: { options: WAREHOUSES.map((option) => (option.value === 'wh-north' ? { ...option, disabledReason: 'Added' } : option)) },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const body = portal(canvasElement)
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Warehouse' }))
+    const added = await body.findByRole('option', { name: /North depot.*Added/ })
+    await expect(added).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.keyboard('{Enter}')
+    await expect(args.onSelect).toHaveBeenCalledOnce()
+    await expect(args.onSelect).toHaveBeenCalledWith(expect.objectContaining({ value: 'wh-northgate' }))
+    await waitForPopoverToClose(canvasElement)
+  },
+}
+
+/** An "Add …" button instead of a field, for adding to a list. It has no value of its own. */
+export const ActionAppearance: Story = {
+  render: (args) => <Combobox {...args} />,
+  args: { appearance: 'action', placeholder: 'Add warehouse' },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const body = portal(canvasElement)
+    const trigger = canvas.getByRole('button', { name: 'Add warehouse' })
+    await userEvent.click(trigger)
+    await userEvent.click(await body.findByRole('option', { name: /East dock/ }))
+    await expect(args.onSelect).toHaveBeenCalledWith(expect.objectContaining({ value: 'wh-east' }))
+    await waitForPopoverToClose(canvasElement)
+    await expect(trigger).toHaveFocus()
+  },
+}
+
+/** A table value that opens its own choices. Its name carries both the field and the value. */
+export const CellAppearance: Story = {
+  render: (args) => <Combobox {...args} />,
+  args: { appearance: 'cell', triggerLabel: 'Warehouse for order SO-1042', value: 'wh-east' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Warehouse for order SO-1042: East dock' })).toBeVisible()
+  },
+}
+
+/** While a pick is saved, the trigger shows a spinner and ignores presses, but keeps focus. */
+export const Saving: Story = {
+  render: (args) => <Combobox {...args} />,
+  args: { appearance: 'cell', triggerLabel: 'Warehouse for order SO-1042', value: 'wh-east', isSaving: true },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: /East dock/ })
+    await userEvent.click(trigger)
+    await expect(trigger).toHaveFocus()
+    await expect(trigger).toHaveAttribute('aria-disabled', 'true')
+    await expect(portal(canvasElement).queryByRole('listbox')).toBeNull()
   },
 }
 

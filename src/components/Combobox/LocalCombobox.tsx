@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 
 import { Combobox } from './Combobox'
 import type { ComboboxLabels } from './comboboxLabels'
-import type { ComboboxCreateAction, ComboboxFooterAction, ComboboxOption } from './comboboxTypes'
+import type { ComboboxAppearance, ComboboxCreateAction, ComboboxFooterAction, ComboboxOption } from './comboboxTypes'
 import { buildSearchIndex, searchOptions } from './filterOptions'
 
 export interface LocalComboboxProps {
@@ -24,6 +24,12 @@ export interface LocalComboboxProps {
   blockedHint?: string
   /** Trigger text when nothing is selected. */
   placeholder?: string
+  /** How the trigger looks: an input-like field, a compact "Add …" button, or the value of a table cell. */
+  appearance?: ComboboxAppearance
+  /** The accessible name when there is no visible `<label>`, such as in a table cell. */
+  triggerLabel?: string
+  /** A pick is being saved: the trigger shows a spinner and ignores presses, but keeps focus. */
+  isSaving?: boolean
   /** Replaces the empty-state text. */
   emptyLabel?: string
   /** A footer button that starts creating a new option. */

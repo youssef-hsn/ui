@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
 
-/** One selectable row. `code` renders as a mono badge, `description` as a muted second line. */
-export type ComboboxOption = { value: string; label: string; description?: string; code?: string }
+/** One selectable row. `code` renders as a mono badge, `description` as a muted second line. `disabledReason` keeps the row visible but unpickable and shows why at its end, such as "Added". */
+export type ComboboxOption = { value: string; label: string; description?: string; code?: string; disabledReason?: string }
+
+/** How the trigger looks: an input-like `field`, a compact "Add …" `action` button, or the value of a table `cell`. */
+export type ComboboxAppearance = 'field' | 'action' | 'cell'
 
 /** A footer button that starts creating a new option, named after the typed term when there is one. */
 export type ComboboxCreateAction = { label: string; onTrigger: () => void }

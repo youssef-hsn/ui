@@ -1,11 +1,11 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useOptionalOpenDraft } from '@/components/DraftStack/useOpenDraft'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 
 import { Combobox } from './Combobox'
 import { DEFAULT_COMBOBOX_LABELS, type ComboboxLabels } from './comboboxLabels'
-import type { ComboboxCreateDialogRenderer, ComboboxOption, ComboboxSource } from './comboboxTypes'
+import type { ComboboxAppearance, ComboboxCreateDialogRenderer, ComboboxOption, ComboboxSource } from './comboboxTypes'
 import { useComboboxOptions } from './useComboboxOptions'
 import { useRememberedOptions } from './useRememberedOptions'
 
@@ -32,6 +32,14 @@ export interface RemoteComboboxProps<T> {
   disabled?: boolean
   /** Trigger text when nothing is selected. */
   placeholder?: string
+  /** How the trigger looks: an input-like field, a compact "Add …" button, or the value of a table cell. */
+  appearance?: ComboboxAppearance
+  /** The accessible name when there is no visible `<label>`, such as in a table cell. */
+  triggerLabel?: string
+  /** A pick is being saved: the trigger shows a spinner and ignores presses, but keeps focus. */
+  isSaving?: boolean
+  /** Marks rows that cannot be picked right now and says why, such as "Added" for a record already in the list. */
+  getDisabledReason?: (option: ComboboxOption) => string | undefined
   /** Replaces the empty-state text. */
   emptyLabel?: string
   /** Overrides for any user-facing string. */
@@ -59,6 +67,7 @@ export function RemoteCombobox<T>({
   labels: labelOverrides,
   createLabel,
   renderCreateDialog,
+  getDisabledReason,
   ...rest
 }: RemoteComboboxProps<T>) {
   const labels = { ...DEFAULT_COMBOBOX_LABELS, ...labelOverrides }
@@ -70,6 +79,14 @@ export function RemoteCombobox<T>({
   const openDraft = useOptionalOpenDraft()
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [pendingCreate, setPendingCreate] = useState<{ term: string } | null>(null)
+
+  const options = useMemo(
+    () =>
+      getDisabledReason == null
+        ? result.options
+        : result.options.map((option) => ({ ...option, disabledReason: getDisabledReason(option) ?? option.disabledReason })),
+    [result.options, getDisabledReason],
+  )
 
   const restoreFocus = () => requestAnimationFrame(() => triggerRef.current?.focus())
 
@@ -132,7 +149,7 @@ export function RemoteCombobox<T>({
       triggerRef={triggerRef}
       createAction={canCreate ? { label: createLabel, onTrigger: startCreate } : undefined}
       labels={labelOverrides}
-      options={result.options}
+      options={options}
       value={value}
       values={values}
       multiple={multiple}
